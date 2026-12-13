@@ -12,6 +12,10 @@ public interface NpcInfoProtocol {
 
     public fun setSpotanim(spotanim: Int, delay: Int, height: Int, slot: Int)
 
+    public fun setBaseAnimationSet(walkAnim: Int, readyAnim: Int)
+
+    public fun resetBaseAnimationSet()
+
     /**
      * Starts or replaces a spot animation in the NPC's visual [slot].
      *
@@ -60,6 +64,15 @@ public interface NpcInfoProtocol {
     public fun setHeadIcon(slot: Int, graphic: Int, index: Int)
 
     public fun setTinting(tinting: EntityTinting)
+    public fun setCombatLevel(level: Int)
+
+    public fun setTransparency(
+        startTime: Int,
+        endTime: Int,
+        startTransparency: Int,
+        endTransparency: Int,
+        useStartTransparency: Boolean,
+    )
 
     /**
      * Sends a transparency transition for the NPC's model to clients that can see it.
@@ -124,6 +137,10 @@ public data object NoopNpcInfo : NpcInfoProtocol {
 
     override fun setSpotanim(spotanim: Int, delay: Int, height: Int, slot: Int) {}
 
+    override fun setBaseAnimationSet(walkAnim: Int, readyAnim: Int) {}
+
+    override fun resetBaseAnimationSet() {}
+
     override fun setSay(text: String) {}
 
     override fun setFacePathingEntity(slot: Int) {}
@@ -151,6 +168,15 @@ public data object NoopNpcInfo : NpcInfoProtocol {
     override fun setHeadIcon(slot: Int, graphic: Int, index: Int) {}
 
     override fun setTinting(tinting: EntityTinting) {}
+    override fun setCombatLevel(level: Int) {}
+
+    override fun setTransparency(
+        startTime: Int,
+        endTime: Int,
+        startTransparency: Int,
+        endTransparency: Int,
+        useStartTransparency: Boolean,
+    ) {}
 
     override fun exactMove(
         deltaX1: Int,

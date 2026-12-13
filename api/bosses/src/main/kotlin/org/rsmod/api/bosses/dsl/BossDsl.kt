@@ -8,6 +8,7 @@ import org.rsmod.api.config.refs.done.hitmark_groups
 import org.rsmod.api.player.output.CamShakeAxis
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
+import org.rsmod.game.entity.npc.NpcApproach
 import org.rsmod.map.CoordGrid
 
 @DslMarker annotation class BossDsl
@@ -72,6 +73,9 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
         entryHp: Double? = null,
         transmog: String? = null,
         lockMovement: Boolean = false,
+        scriptedMovement: Boolean = false,
+        approach: NpcApproach = NpcApproach.StopInRange,
+        interactUnderTarget: Boolean = false,
         exitAfter: Int? = null,
         nextPhase: String? = null,
         idleAnim: String? = null,
@@ -86,6 +90,9 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
                 entryHp = entryHp,
                 transmog = transmog,
                 lockMovement = lockMovement,
+                scriptedMovement = scriptedMovement,
+                approach = approach,
+                interactUnderTarget = interactUnderTarget,
                 exitAfter = exitAfter,
                 nextPhase = nextPhase,
                 idleAnim = idleAnim,
@@ -99,12 +106,12 @@ class BossSpecBuilder(private val npcTypes: List<String>) {
         return PhaseRef(name)
     }
 
-    fun every(ticks: Int, effect: Effect, skipWhileBusy: Boolean = false) {
-        timers += TimerSpec(ticks..ticks, effect, skipWhileBusy)
+    fun every(ticks: Int, effect: Effect, skipWhileBusy: Boolean = false, firstAfter: Int? = null) {
+        timers += TimerSpec(ticks..ticks, effect, skipWhileBusy, firstAfter)
     }
 
-    fun every(ticks: IntRange, effect: Effect, skipWhileBusy: Boolean = false) {
-        timers += TimerSpec(ticks, effect, skipWhileBusy)
+    fun every(ticks: IntRange, effect: Effect, skipWhileBusy: Boolean = false, firstAfter: Int? = null) {
+        timers += TimerSpec(ticks, effect, skipWhileBusy, firstAfter)
     }
 
     fun triggers(block: TriggerBuilder.() -> Unit) {
@@ -163,6 +170,7 @@ class HitBuilder internal constructor() {
     private var spotanimSpot: String? = null
     private var spotanimHeight: Int = 0
     private var spotanimDelay: Int? = null
+    private var spotanimSlot: Int = 0
     private var spotanimUnlessPraying: Boolean = false
     private var spotanimOnAccuracy: Boolean = false
     private var spotanimSoundSynth: String? = null
@@ -179,6 +187,7 @@ class HitBuilder internal constructor() {
     private var hitSoundSynth: String? = null
     private var onHitEffect: Effect? = null
     private var onHitEvenOnMiss: Boolean = false
+    private var onHitImmediately: Boolean = false
     private var lifestealPercent: Int = 0
     private var lifestealSplat: Boolean = false
 
@@ -204,10 +213,12 @@ class HitBuilder internal constructor() {
         delay: Int? = null,
         unlessPraying: Boolean = false,
         onAccuracy: Boolean = false,
+        slot: Int = 0,
     ) {
         spotanimSpot = spot
         spotanimHeight = height
         spotanimDelay = delay
+        spotanimSlot = slot
         spotanimUnlessPraying = unlessPraying
         spotanimOnAccuracy = onAccuracy
     }
@@ -255,9 +266,11 @@ class HitBuilder internal constructor() {
         hitSoundSynth = synth
     }
 
-    fun onHit(effect: Effect, evenOnMiss: Boolean = false) {
+    /** [immediately] runs [effect] on the tick the hit is queued rather than the one after. */
+    fun onHit(effect: Effect, evenOnMiss: Boolean = false, immediately: Boolean = false) {
         onHitEffect = effect
         onHitEvenOnMiss = evenOnMiss
+        onHitImmediately = immediately
     }
 
     fun lifesteal(percent: Int, showHitsplat: Boolean = false) {
@@ -285,6 +298,7 @@ class HitBuilder internal constructor() {
             spotanim = spotanimSpot,
             spotanimHeight = spotanimHeight,
             spotanimDelay = spotanimDelay,
+            spotanimSlot = spotanimSlot,
             penetration = penetrationPercent,
             missSpotanim = missSpot,
             missSpotanimHeight = missSpotHeight,
@@ -303,6 +317,7 @@ class HitBuilder internal constructor() {
             resolveOnImpact = resolveOnImpactFlag,
             reactOnLanding = reactOnLandingFlag,
             react = reactFlag,
+            onHitNow = onHitImmediately,
         )
 }
 
@@ -385,8 +400,16 @@ class AbilityBuilder {
         effects += Effect.FaceTarget
     }
 
-    fun faceTile(at: TargetExpr.Single) {
-        effects += Effect.FaceTile(at)
+    fun faceTile(at: TargetExpr.Single, instant: Boolean = false) {
+        effects += Effect.FaceTile(at, instant)
+    }
+
+    fun transparency(startCycle: Int, endCycle: Int, from: Int, to: Int) {
+        effects += Effect.Transparency(startCycle, endCycle, from, to)
+    }
+
+    fun walkTo(to: TargetExpr.Single, onArrival: Effect = Effect.NoOp) {
+        effects += Effect.WalkTo(to, onArrival)
     }
 
     fun broadcastInArea(text: String, radius: Int = 15) {
@@ -454,7 +477,7 @@ class AbilityBuilder {
     }
 
     fun healSelf(amount: Int) {
-        effects += Effect.HealSelf(amount)
+        effects += Effect.HealSelf(VarExpr.Const(amount))
     }
 
     fun transitionTo(phase: String) {
@@ -725,12 +748,12 @@ class PhaseBuilder(private val name: String) {
     internal val forceAbilities = mutableListOf<ForcedAbility>()
     internal val timers = mutableListOf<TimerSpec>()
 
-    fun every(ticks: Int, effect: Effect, skipWhileBusy: Boolean = false) {
-        timers += TimerSpec(ticks..ticks, effect, skipWhileBusy)
+    fun every(ticks: Int, effect: Effect, skipWhileBusy: Boolean = false, firstAfter: Int? = null) {
+        timers += TimerSpec(ticks..ticks, effect, skipWhileBusy, firstAfter)
     }
 
-    fun every(ticks: IntRange, effect: Effect, skipWhileBusy: Boolean = false) {
-        timers += TimerSpec(ticks, effect, skipWhileBusy)
+    fun every(ticks: IntRange, effect: Effect, skipWhileBusy: Boolean = false, firstAfter: Int? = null) {
+        timers += TimerSpec(ticks, effect, skipWhileBusy, firstAfter)
     }
 
     fun forceEvery(period: Int, ability: String) {

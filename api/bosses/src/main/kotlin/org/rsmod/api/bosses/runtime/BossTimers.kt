@@ -9,7 +9,11 @@ internal class TimerSchedule(
     startTick: Int,
     private val roll: (IntRange) -> Int,
 ) {
-    private val specDue = IntArray(encounter.spec.timers.size) { startTick + roll(encounter.spec.timers[it].ticks) }
+    private val specDue =
+        IntArray(encounter.spec.timers.size) {
+            val timer = encounter.spec.timers[it]
+            startTick + (timer.firstAfter ?: roll(timer.ticks))
+        }
     private var phaseEpoch = -1
     private var phaseTimers = emptyList<TimerSpec>()
     private var phaseDue = IntArray(0)
@@ -19,7 +23,11 @@ internal class TimerSchedule(
         if (phaseEpoch != encounter.phaseEpoch) {
             phaseEpoch = encounter.phaseEpoch
             phaseTimers = encounter.currentPhase?.timers.orEmpty()
-            phaseDue = IntArray(phaseTimers.size) { encounter.phaseEnteredTick + roll(phaseTimers[it].ticks) }
+            phaseDue =
+                IntArray(phaseTimers.size) {
+                    val timer = phaseTimers[it]
+                    encounter.phaseEnteredTick + (timer.firstAfter ?: roll(timer.ticks))
+                }
         }
         return fire(encounter.spec.timers, specDue, tick) + fire(phaseTimers, phaseDue, tick)
     }
@@ -41,18 +49,30 @@ internal fun BossDeps.startTimers(encounter: BossEncounter, tick: Int) {
     encounter.timersStarted = true
     val hasTimers = encounter.spec.timers.isNotEmpty() || encounter.spec.phases.values.any { it.timers.isNotEmpty() }
     if (!hasTimers) return
+    bossLogger.debug { "${encounter.npc.bossTag} timers started (tick $tick)" }
     val schedule = TimerSchedule(encounter, tick) { random.of(it) }
     fun step() {
         worldQueues.add(1) {
             if (!encounterRegistry.isActive(encounter)) return@add
-            val effects = schedule.due(mapClock.cycle)
-            val npc = encounter.npc
-            val target = encounter.lastTarget?.takeIf { it.isValidTarget() }
-            val canRun = target != null || encounter.spec.ambient
-            if (canRun && npc.isSlotAssigned && npc.hitpoints > 0) {
-                for (effect in effects) {
-                    EffectInterpreter(npc, target, encounter.spec, encounter, this).run(null, effect)
+            // One boss bug must not take the server down: log it and keep the timer running.
+            try {
+                val effects = schedule.due(mapClock.cycle)
+                val npc = encounter.npc
+                val target = encounter.lastTarget?.takeIf { it.isValidTarget() }
+                val canRun = target != null || encounter.spec.ambient
+                if (canRun && npc.isSlotAssigned && npc.hitpoints > 0) {
+                    for (effect in effects) {
+                        try {
+                            EffectInterpreter(npc, target, encounter.spec, encounter, this).run(null, effect)
+                        } catch (e: Exception) {
+                            bossLogger.error(e) { "Boss timer effect failed: $effect" }
+                        }
+                    }
+                } else if (effects.isNotEmpty()) {
+                    bossLogger.debug { "${npc.bossTag} timer fire dropped: no valid target or boss dead" }
                 }
+            } catch (e: Exception) {
+                bossLogger.error(e) { "Boss timer tick failed" }
             }
             step()
         }

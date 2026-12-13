@@ -10,12 +10,14 @@ import net.rsprot.protocol.game.outgoing.zone.payload.ObjAddV3
 import net.rsprot.protocol.game.outgoing.zone.payload.ObjCountV2
 import net.rsprot.protocol.game.outgoing.zone.payload.ObjDelV3
 import net.rsprot.protocol.game.outgoing.zone.payload.SoundAreaV2
+import net.rsprot.protocol.game.outgoing.zone.payload.ScriptedProjAdd
 import net.rsprot.protocol.message.ZoneProt
 import org.rsmod.api.player.output.locAddChangePacket
 import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.obj.Obj
 import org.rsmod.game.proj.ProjAnim
+import org.rsmod.game.proj.ScriptedProjAnim
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneGrid
 
@@ -139,6 +141,31 @@ public object ZoneUpdateTransformer {
     private const val OWNERSHIP_NONE = 0
     private const val OWNERSHIP_SELF = 1
     private const val OWNERSHIP_OTHER = 2
+
+    public fun toScriptedProjAddProt(proj: ScriptedProjAnim): ZoneProt {
+        return ScriptedProjAdd(
+            slot = proj.slot,
+            id = proj.spotanim,
+            xInZone = proj.zoneGridX,
+            zInZone = proj.zoneGridZ,
+            sourceOffsetX = 0,
+            sourceOffsetZ = 0,
+            sourceHeight = proj.sourceHeight,
+            sourceIndex = proj.sourceIndex,
+            targetLevel = proj.endCoord.level,
+            targetX = proj.endCoord.x,
+            targetZ = proj.endCoord.z,
+            targetOffsetX = 0,
+            targetOffsetZ = 0,
+            targetHeight = proj.targetHeight,
+            targetIndex = proj.targetIndex,
+            startTime = proj.startTime,
+            endTime = proj.endTime,
+            curveScriptH = proj.curveScriptH,
+            curveScriptA = proj.curveScriptA,
+            curveScriptT = proj.curveScriptT,
+        )
+    }
 
     public interface PartialFollowsZoneProt : ZoneProt {
         public val backing: ZoneProt

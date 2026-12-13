@@ -4,7 +4,6 @@ import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.ProjAnimType
 import dev.openrune.types.aconverted.SpotanimType
-import dev.openrune.types.aconverted.SynthType
 import jakarta.inject.Inject
 import org.rsmod.api.registry.zone.ZoneUpdateMap
 import org.rsmod.game.entity.Npc
@@ -13,6 +12,7 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.proj.ProjAnim
+import org.rsmod.game.proj.ScriptedProjAnim
 import org.rsmod.map.CoordGrid
 
 public class WorldRepository @Inject constructor(private val zoneUpdates: ZoneUpdateMap) {
@@ -67,6 +67,18 @@ public class WorldRepository @Inject constructor(private val zoneUpdates: ZoneUp
     public fun projAnim(projAnim: ProjAnim) {
         zoneUpdates.mapProjAnim(projAnim)
     }
+
+    public fun scriptedProjAnim(proj: ScriptedProjAnim) {
+        zoneUpdates.scriptedProjAnim(proj)
+    }
+
+    /** The next [ScriptedProjAnim.slot]; the client keys live scripted projectiles by it. */
+    public fun nextScriptedProjSlot(): Int {
+        scriptedProjSlot = (scriptedProjSlot + 1) and SCRIPTED_PROJ_SLOT_MASK
+        return scriptedProjSlot
+    }
+
+    private var scriptedProjSlot = 0
 
     public fun projAnim(
         source: Player,
@@ -198,5 +210,9 @@ public class WorldRepository @Inject constructor(private val zoneUpdates: ZoneUp
         val projAnim = ProjAnim.fromNpcToCoord(source, target, spotanim.id, type)
         projAnim(projAnim)
         return projAnim
+    }
+
+    private companion object {
+        const val SCRIPTED_PROJ_SLOT_MASK = 0xFFFF
     }
 }

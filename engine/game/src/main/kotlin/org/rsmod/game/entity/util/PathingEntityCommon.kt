@@ -2,7 +2,6 @@ package org.rsmod.game.entity.util
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
-import dev.openrune.types.SequenceServerType
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.PathingEntity
 import org.rsmod.game.entity.Player
@@ -86,8 +85,9 @@ public object PathingEntityCommon {
         delay2: Int,
         dir: Int,
         collision: CollisionFlagMap,
+        viaTeleport: Boolean = false,
     ) {
-        telejump(entity, collision, end)
+        if (viaTeleport) teleport(entity, collision, end) else telejump(entity, collision, end)
         val delta1 = Translation.between(start, end)
         val delta2 = Translation.between(end, entity.coords)
         val exactMove =

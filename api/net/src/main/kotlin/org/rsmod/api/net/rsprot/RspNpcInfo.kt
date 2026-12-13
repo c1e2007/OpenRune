@@ -27,6 +27,14 @@ class RspNpcInfo(val rspAvatar: NpcAvatar) : NpcInfoProtocol {
         rspAvatar.extendedInfo.setSpotAnim(slot, spotanim, delay, height, loop)
     }
 
+    override fun setBaseAnimationSet(walkAnim: Int, readyAnim: Int) {
+        rspAvatar.extendedInfo.setBaseAnimationSet(walkAnim = walkAnim, readyAnim = readyAnim)
+    }
+
+    override fun resetBaseAnimationSet() {
+        rspAvatar.extendedInfo.resetBaseAnimationSet()
+    }
+
     override fun setSay(text: String) {
         rspAvatar.extendedInfo.setSay(text)
     }
@@ -153,6 +161,26 @@ class RspNpcInfo(val rspAvatar: NpcAvatar) : NpcInfoProtocol {
             saturation = tinting.saturation and 0xFF,
             lightness = tinting.lightness and 0xFF,
             weight = tinting.weight and 0xFF,
+        )
+    }
+
+    override fun setCombatLevel(level: Int) {
+        rspAvatar.extendedInfo.setCombatLevelChange(level)
+    }
+
+    override fun setTransparency(
+        startTime: Int,
+        endTime: Int,
+        startTransparency: Int,
+        endTransparency: Int,
+        useStartTransparency: Boolean,
+    ) {
+        rspAvatar.extendedInfo.setTransparency(
+            startTime,
+            endTime,
+            startTransparency,
+            endTransparency,
+            useStartTransparency,
         )
     }
 
