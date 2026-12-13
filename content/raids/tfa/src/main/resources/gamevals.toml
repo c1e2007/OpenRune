@@ -1,0 +1,137 @@
+[gamevals.varn]
+ocellus_arrived_at = 64420
+ocellus_volley_style = 64421
+ocellus_corner = 64422
+ocellus_centre_side = 64423
+ocellus_threshold = 64424
+ocellus_active_tendrils = 64425
+ocellus_meter = 64426
+ocellus_barrage_waves = 64427
+ocellus_special_cycles = 64428
+ocellus_curse = 64430
+ocellus_rift_next = 64431
+ocellus_rift_busy = 64432
+guardian_shield_max = 64433
+guardian_ground_max = 64434
+guardian_health = 64435
+guardian_landings = 64436
+guardian_battery_hp = 64437
+guardian_battery_hit = 64438
+guardian_enraged = 64439
+dreadnoth_hp_max = 64440
+dreadnoth_absorbed = 64441
+dreadnoth_dealt = 64442
+dreadnoth_split = 64443
+dreadnoth_waves_done = 64444
+dreadnoth_spawn_budget = 64445
+dreadnoth_done = 64446
+bork_hp_max = 64447
+bork_smork_max = 64448
+bork_smork_pct = 64449
+bork_tempo = 64450
+bork_dazed = 64451
+bork_armour = 64452
+bork_magic_armour = 64453
+bork_dead = 64454
+bork_removed = 64455
+bork_smork_dead = 64456
+bork_smork_removed = 64457
+bork_stomp_side = 64458
+bork_done = 64459
+xarth_hp_max = 64460
+xarth_wave = 64461
+xarth_first_heap = 64462
+xarth_heaps = 64463
+xarth_slot = 64464
+xarth_magics = 64465
+xarth_healed = 64466
+xarth_heal_pending = 64467
+xarth_last_hit = 64468
+xarth_dead = 64469
+xarth_done = 64470
+ezekiel_hp_max = 64471
+ezekiel_weakened = 64472
+ezekiel_finale = 64473
+ezekiel_dead = 64474
+ezekiel_done = 64475
+
+[gamevals.dbtable]
+tfa_guardian_scaling = 62000
+tfa_dreadnoth_scaling = 62001
+tfa_bork_scaling = 62002
+tfa_xarth_scaling = 62003
+tfa_ezekiel_scaling = 62004
+
+[gamevals.dbrow]
+tfa_guardian_scaling_2 = 50000
+tfa_guardian_scaling_3 = 50001
+tfa_guardian_scaling_4 = 50002
+tfa_guardian_scaling_5 = 50003
+tfa_guardian_scaling_6 = 50004
+tfa_guardian_scaling_7 = 50005
+tfa_guardian_scaling_8 = 50006
+tfa_dreadnoth_scaling_2 = 50010
+tfa_dreadnoth_scaling_3 = 50011
+tfa_dreadnoth_scaling_4 = 50012
+tfa_dreadnoth_scaling_5 = 50013
+tfa_dreadnoth_scaling_6 = 50014
+tfa_dreadnoth_scaling_7 = 50015
+tfa_dreadnoth_scaling_8 = 50016
+tfa_bork_scaling_2 = 50020
+tfa_bork_scaling_3 = 50021
+tfa_bork_scaling_4 = 50022
+tfa_bork_scaling_5 = 50023
+tfa_bork_scaling_6 = 50024
+tfa_bork_scaling_7 = 50025
+tfa_bork_scaling_8 = 50026
+tfa_xarth_scaling_2 = 50027
+tfa_xarth_scaling_3 = 50028
+tfa_xarth_scaling_4 = 50029
+tfa_xarth_scaling_5 = 50030
+tfa_xarth_scaling_6 = 50031
+tfa_xarth_scaling_7 = 50032
+tfa_xarth_scaling_8 = 50033
+tfa_ezekiel_scaling_2 = 50034
+tfa_ezekiel_scaling_3 = 50035
+tfa_ezekiel_scaling_4 = 50036
+tfa_ezekiel_scaling_5 = 50037
+tfa_ezekiel_scaling_6 = 50038
+tfa_ezekiel_scaling_7 = 50039
+tfa_ezekiel_scaling_8 = 50040
+
+[gamevals.varp]
+ocellus_spin = 64150
+ocellus_censer = 64151
+bork_burn = 64152
+xarth_burn = 64153
+xarth_bleed = 64154
+xarth_bound = 64155
+
+[gamevals.headbar]
+dreadnoth_health = 66
+ocellus_quadrant_destroy = 72
+ocellus_rift_charge = 75
+tfa_ezekiel_sword_timer = 87
+
+[gamevals.clientscript]
+ocellus_proj_curve_height = 10024
+ocellus_proj_curve_angle = 10018
+ocellus_proj_curve_time = 10017
+tfa_partydetails_addapplicant = 10058
+tfa_hud_timer = 10036
+tfa_hud_names = 10042
+tfa_partydetails_addmember = 10053
+tfa_partydetails_master = 10060
+tfa_partylist_addline = 10094
+
+[gamevals.area]
+tfa_lobby = 30020
+
+[gamevals.currency]
+# The Quartermaster's Alliance Supplies, paid in Supply Credits (varbit.tfa_supply_points).
+tfa_supply_credits = 65532
+
+[gamevals.inv]
+# Alliance Supplies stock (.data/raw-cache/server/shops/tfa_supplies_shop*.toml).
+tfa_supplies_shop = 65477
+tfa_supplies_shop_failure = 65476
