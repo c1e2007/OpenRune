@@ -30,6 +30,7 @@ import org.rsmod.content.skills.sailing.BoatHeading
 import org.rsmod.content.skills.sailing.BoatLeft
 import org.rsmod.content.skills.sailing.BoatMoveMode
 import org.rsmod.content.skills.sailing.BoatParts
+import org.rsmod.content.skills.sailing.BoatPlacement
 import org.rsmod.content.skills.sailing.BoatSelection.selectBoat
 import org.rsmod.content.skills.sailing.BoatSelectionMode
 import org.rsmod.content.skills.sailing.BoatSidepanel
