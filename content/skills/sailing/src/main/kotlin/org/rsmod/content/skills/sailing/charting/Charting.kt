@@ -409,6 +409,7 @@ private val CHARTING_DBCOLS: Map<String, String> =
         "sailing_sea:ocean" to "dbcol.sailing_sea:ocean",
         "sailing_sea:required_level" to "dbcol.sailing_sea:required_level",
         "sailing_sea:xp_level" to "dbcol.sailing_sea:xp_level",
+        "sailing_sea:has_charting_rapids" to "dbcol.sailing_sea:has_charting_rapids",
         "sailing_sea:centre_coord" to "dbcol.sailing_sea:centre_coord",
     )
 
