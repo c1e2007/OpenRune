@@ -619,4 +619,9 @@ private val VARBIT_BOAT: Map<String, String> =
         "3|facilities_unaltered" to "varbit.sailing_boat_3_facilities_unaltered",
         "4|facilities_unaltered" to "varbit.sailing_boat_4_facilities_unaltered",
         "5|facilities_unaltered" to "varbit.sailing_boat_5_facilities_unaltered",
+        "1|sail_pattern" to "varbit.sailing_boat_1_sail_pattern",
+        "2|sail_pattern" to "varbit.sailing_boat_2_sail_pattern",
+        "3|sail_pattern" to "varbit.sailing_boat_3_sail_pattern",
+        "4|sail_pattern" to "varbit.sailing_boat_4_sail_pattern",
+        "5|sail_pattern" to "varbit.sailing_boat_5_sail_pattern",
     )
