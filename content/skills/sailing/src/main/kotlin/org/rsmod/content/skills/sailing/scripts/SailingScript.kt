@@ -48,6 +48,7 @@ import org.rsmod.content.skills.sailing.varbit
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
+import org.rsmod.game.map.Direction
 import org.rsmod.game.entity.util.PathingEntityCommon
 import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.map.CoordGrid
@@ -258,8 +259,8 @@ constructor(
             return
         }
         telejump(boat.deck(boat.type.helmStand))
-        // The helmsman faces the bow, three tiles ahead, not the wheel they clicked.
-        faceSquare(boat.deck(DeckTile(boat.type.helmStand.x, boat.type.helmStand.z - BOW_AHEAD)))
+        // The helmsman faces the bow (South on the deck), regardless of where they telejumped from.
+        faceDirection(Direction.South)
         boat.helmPlayer = player
         boat.motion.heading = boat.motion.angle
         player.setVarbit(LOCKED_IN, HELM_LOCKED_IN)
