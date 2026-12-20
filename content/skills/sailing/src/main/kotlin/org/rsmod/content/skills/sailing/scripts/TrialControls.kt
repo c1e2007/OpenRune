@@ -222,8 +222,7 @@ constructor(
 
     fun ProtectedAccess.openSelection(course: TrialCourse) {
         VarPlayerIntMapSetter.set(player, BarracudaTrials.VARP_TRIAL_DATA, course.dbrow)
-        runClientScript(CrewScript.SCRIPT_MAINMODAL_OPEN, -1, -1)
-        ifOpenMainModal(SELECTION)
+        ifOpenMainModal(SELECTION, colour = -1, transparency = -1)
         ifSetEvents(SELECTION_RANK, 0..3, IfEvent.Op1)
         ifSetEvents(SELECTION_REWARD, 1..3, IfEvent.Op1)
     }
