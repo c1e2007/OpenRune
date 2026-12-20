@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.api.dropTablePlugin)
     implementation(projects.api.combat.combatFormulas)
     implementation(projects.api.combat.combatCommons)
+    implementation(projects.api.spells)
     implementation(projects.api.generated)
     implementation(libs.rsprot.api)
     integrationImplementation(projects.api.attr)

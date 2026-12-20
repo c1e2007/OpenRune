@@ -5,12 +5,15 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.aconverted.SpotanimType
 import dtx.core.ArgMap
 import dtx.core.RollResult
 import dtx.core.flatten
 import dtx.core.with
 import jakarta.inject.Inject
 import org.rsmod.api.area.checker.AreaChecker
+import org.rsmod.api.combat.manager.MagicRuneManager
+import org.rsmod.api.combat.manager.MagicRuneManager.Companion.isFailure
 import org.rsmod.api.droptable.DropRollItem
 import org.rsmod.api.droptable.DropTableRegistry
 import org.rsmod.api.droptable.KillRollContext
@@ -22,7 +25,9 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.repo.world.WorldRepository
 import org.rsmod.api.script.onApNpc1
+import org.rsmod.api.script.onApNpcT
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onNpcQueue
 import org.rsmod.api.script.onOpLoc1
@@ -30,7 +35,9 @@ import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onOpNpc1
+import org.rsmod.api.script.onOpNpcT
 import org.rsmod.api.script.onPlayerLogout
+import org.rsmod.api.spells.MagicSpellRegistry
 import org.rsmod.content.interfaces.collectionlog.CollectionLog
 import org.rsmod.content.skills.sailing.DeckTile
 import org.rsmod.content.skills.sailing.SailingBoats
@@ -42,10 +49,12 @@ import org.rsmod.content.skills.sailing.seacombat.SeaCreature
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.PlayerList
+import org.rsmod.game.proj.ProjAnim
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.collision.CollisionFlagMap
+import kotlin.math.max
 
 /**
  * and cannonballs used on them, the creatures' deaths and their corpses' Harvest. Attack on a
@@ -64,6 +73,9 @@ constructor(
     private val areaChecker: AreaChecker,
     private val random: GameRandom,
     private val clock: MapClock,
+    private val spells: MagicSpellRegistry,
+    private val runes: MagicRuneManager,
+    private val world: WorldRepository,
 ) : PluginScript() {
     private val logger = InlineLogger()
 
@@ -101,6 +113,9 @@ constructor(
         for (dead in SeaCreature.entries.map { it.deadName }.distinct()) {
             onOpNpc1(dead) { harvest(it.npc) }
             onApNpc1(dead) { harvest(it.npc) }
+            val type = ServerCacheManager.getNpc(dead.asRSCM(RSCMType.NPC)) ?: continue
+            onOpNpcT(type, TELEGRAB) { telegrab(it.npc) }
+            onApNpcT(type, TELEGRAB) { telegrab(it.npc) }
         }
 
         onPlayerLogout {
@@ -186,11 +201,62 @@ constructor(
         if (beside || boat == null) {
             anim(SeaCombat.SEQ_PICK_UP)
             delay(1)
+            if (combat.corpseOf(corpseNpc) !== corpse) return
+            combat.removeCorpse(corpseNpc)
         } else {
+            combat.claimCorpse(corpseNpc)
             combat.castNet(player, boat, from, corpseNpc)
-            delay(SeaCombat.NET_LOOT_TICKS)
         }
-        if (combat.corpseOf(corpseNpc) !== corpse) return
+        loot(corpse)
+    }
+
+    /** Telekinetic Grab on a corpse loots it from range, without the net. */
+    private suspend fun ProtectedAccess.telegrab(corpseNpc: Npc) {
+        val corpse = combat.corpseOf(corpseNpc) ?: return
+        val boat = boats.boatAboard(player)
+        val from = boat?.entity?.deckToRoot(player.coords) ?: player.coords
+        if (corpse.owner !== player) {
+            mes("That isn't yours to harvest.")
+            return
+        }
+        if (corpse.harvesting) return
+        val distance = combat.distanceTo(from, corpseNpc)
+        if (distance > TELEGRAB_RANGE) {
+            if (boat == null) apRange(TELEGRAB_RANGE)
+            return
+        }
+        val spellObj = ServerCacheManager.getItem(TELEGRAB_SPELL.asRSCM(RSCMType.OBJ)) ?: return
+        val spell = spells.getObjSpell(spellObj) ?: return
+        if (!runes.canCastSpell(player, spell)) return
+        if (runes.attemptCast(player, spell).isFailure()) return
+        corpse.harvesting = true
+        player.abortRoute()
+        faceSquare(corpseNpc.coords)
+        anim(TELEGRAB_SEQ)
+        spotanim(TELEGRAB_CAST_SPOTANIM, height = TELEGRAB_CAST_HEIGHT)
+        soundSynth(TELEGRAB_CAST_SOUND)
+        statAdvance(MAGIC, spell.castXp)
+        val type = checkNotNull(ServerCacheManager.getProjectile(TELEGRAB_PROJANIM))
+        val endTime = ProjAnim.calculateEndTime(type, distance)
+        world.projAnim(
+            ProjAnim(
+                spotanim = TELEGRAB_TRAVEL.asRSCM(RSCMType.SPOTANIM),
+                startHeight = type.startHeight,
+                endHeight = type.endHeight,
+                startTime = type.delay,
+                endTime = endTime,
+                angle = type.angle,
+                progress = type.progress,
+                sourceIndex = 0,
+                targetIndex = corpseNpc.slotId + 1,
+                startCoord = from,
+                endCoord = corpseNpc.coords,
+            )
+        )
+        world.spotanimMap(SpotanimType(TELEGRAB_IMPACT.asRSCM(RSCMType.SPOTANIM)), corpseNpc.coords, TELEGRAB_IMPACT_HEIGHT, endTime)
+        world.soundArea(corpseNpc.coords, TELEGRAB_IMPACT_SOUND, delay = TELEGRAB_IMPACT_SOUND_DELAY, radius = TELEGRAB_RANGE)
+        combat.claimCorpse(corpseNpc)
+        delay(max(1, endTime / CLIENT_CYCLES_PER_TICK))
         combat.removeCorpse(corpseNpc)
         loot(corpse)
     }
@@ -259,6 +325,22 @@ constructor(
         const val SPAWNS = "sailing/sea-creature-spawns.tsv"
         const val DEFAULT_WANDER = 5
         const val SOUND_LOOT = "synth.pick"
+
+        const val TELEGRAB = "component.magic_spellbook:telegrab"
+        const val TELEGRAB_SPELL = "obj.33_tele_grab"
+        const val TELEGRAB_RANGE = 10
+        const val MAGIC = "stat.magic"
+        const val TELEGRAB_SEQ = "seq.human_casttelegrab"
+        const val TELEGRAB_CAST_SPOTANIM = "spotanim.telegrab_casting"
+        const val TELEGRAB_CAST_HEIGHT = 92
+        const val TELEGRAB_CAST_SOUND = "synth.telegrab_cast_and_fire"
+        const val TELEGRAB_TRAVEL = "spotanim.telegrab_travel"
+        const val TELEGRAB_PROJANIM = "projanim.telegrab"
+        const val TELEGRAB_IMPACT = "spotanim.telegrab_impact"
+        const val TELEGRAB_IMPACT_HEIGHT = 20
+        const val TELEGRAB_IMPACT_SOUND = "synth.telegrab_hit"
+        const val TELEGRAB_IMPACT_SOUND_DELAY = 3
+        const val CLIENT_CYCLES_PER_TICK = 30
         const val SCRIPT_LOOT_FLY = 7192
         /** The jingle on a bounty part. */
         const val SOUND_BOUNTY_PART = "synth.sotn_muspah_unique_loot_02"

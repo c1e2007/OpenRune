@@ -76,7 +76,9 @@ import org.rsmod.map.CoordGrid
  * - It dies to its death animation, then lies on the water as its corpse (op Harvest) for two
  *   minutes, and respawns 49 ticks after the corpse appears. Harvest is the killer's: beside the
  *   hull they pick it up, further out (10 tiles) they throw a net; the loot is the creature's drop
- *   table, rolled then, into the inventory (under the player when it doesn't fit).
+ *   table, rolled then, into the inventory (under the player when it doesn't fit). The loot comes
+ *   at once (Jagex took the net's delay out); the net still drags the corpse in and takes it.
+ *   Telekinetic Grab loots a corpse from range too.
  * Ours: creatures wander a tile at a time over open water within their spawn's range, since the
  * engine's wander would take them anywhere a step allows.
  */
@@ -517,15 +519,43 @@ constructor(
 
     private fun attack(npc: Npc, fight: Fight) {
         val creature = creatureOf(npc) ?: return
-        npc.faceSquare(centreOf(fight.boat))
-        npc.anim(creature.attackSeq)
-        creature.attackSound?.let { fight.boat.owner.soundSynth(it) }
         val boat = fight.boat
-        schedule(1) {
+        npc.faceSquare(centreOf(boat))
+        npc.anim(creature.attackSeq)
+        creature.attackSound?.let { world.soundArea(npc, it, radius = ATTACK_SOUND_RADIUS) }
+        val hitDelay = if (creature in KRAKEN_CASTERS) castKrakenMagic(npc, boat) else 1
+        schedule(hitDelay) {
             if (fights[npc] !== fight || npc.hitpoints <= 0) return@schedule
             if (boats.boatOf(boat.owner) !== boat || boat.dockedAt != null) return@schedule
             hitpoints.damage(boat, rollHit(npc, boat))
         }
+    }
+
+    /** The kraken's cast and its two magic projectiles at the boat (rsprox); the ticks to impact. */
+    private fun castKrakenMagic(npc: Npc, boat: Boat): Int {
+        val target = centreOf(boat)
+        val distance = max(1, distanceToBoat(npc, boat))
+        val endTime = KRAKEN_PROJ_START + max(KRAKEN_PROJ_MIN_FLIGHT, KRAKEN_PROJ_FLIGHT_PER_TILE * distance)
+        npc.spotanim(SPOT_KRAKEN_CAST)
+        npc.spotanim(SPOT_KRAKEN_CAST_SECOND, slot = 1)
+        for (spotanim in KRAKEN_PROJECTILES) {
+            world.projAnim(
+                ProjAnim(
+                    spotanim = spotanim.asRSCM(RSCMType.SPOTANIM),
+                    startHeight = KRAKEN_PROJ_START_HEIGHT,
+                    endHeight = KRAKEN_PROJ_END_HEIGHT,
+                    startTime = KRAKEN_PROJ_START,
+                    endTime = endTime,
+                    angle = KRAKEN_PROJ_ANGLE,
+                    progress = KRAKEN_PROJ_PROGRESS,
+                    sourceIndex = npc.slotId + 1,
+                    targetIndex = 0,
+                    startCoord = npc.coords,
+                    endCoord = target,
+                )
+            )
+        }
+        return max(1, endTime / CLIENT_CYCLES_PER_TICK)
     }
 
     private fun tickFights() {
@@ -656,10 +686,21 @@ constructor(
         if (corpse.isSlotAssigned) npcRepo.del(corpse, Int.MAX_VALUE)
     }
 
-    /** Throws a net from [player] to a corpse: the cast, its projectile and the drag spotanims. */
+    /** The corpse can't be harvested again; it stays on the water until the net takes it. */
+    public fun claimCorpse(corpse: Npc) {
+        corpses.remove(corpse)
+    }
+
+    /**
+     * Throws a net from [player] to a corpse: the cast, its projectile, the drag spotanims and
+     * their sounds. The net takes the corpse away once it has dragged it in.
+     */
     internal fun castNet(player: Player, boat: Boat, from: CoordGrid, corpse: Npc) {
         player.anim(SEQ_NET)
         player.spotanim(SPOT_NET_CAST, slot = 1)
+        player.soundSynth(SOUND_NET_THROW)
+        player.soundSynth(SOUND_NET_SPLASH, delay = NET_IMPACT_DELAY)
+        schedule(NET_DRAG_START) { if (corpse.isSlotAssigned) player.soundSynth(SOUND_NET_MOVE) }
         world.projAnim(
             ProjAnim(
                 spotanim = SPOT_NET_PROJ.asRSCM(RSCMType.SPOTANIM),
@@ -688,7 +729,10 @@ constructor(
             }
         }
         schedule(NET_DRAG_START + NET_DRAG_TICKS) {
-            if (corpse.isSlotAssigned) world.spotanimMap(SpotanimType(SPOT_NET_DESPAWN.asRSCM(RSCMType.SPOTANIM)), corpse.coords)
+            if (corpse.isSlotAssigned) {
+                world.spotanimMap(SpotanimType(SPOT_NET_DESPAWN.asRSCM(RSCMType.SPOTANIM)), corpse.coords)
+                removeCorpse(corpse)
+            }
         }
     }
 
@@ -708,7 +752,6 @@ constructor(
         public const val RESPAWN_TICKS: Int = 49
         public const val PICK_UP_DISTANCE: Int = 1
         public const val NET_RANGE: Int = 10
-        public const val NET_LOOT_TICKS: Int = 9
         private const val RANGED_XP_PER_DAMAGE = 4.0
         public const val CANT_REACH: String = "I can't reach that!"
 
@@ -751,7 +794,7 @@ constructor(
         private const val SPOT_NET_PROJ = "spotanim.sailing_human_loot_net_cast_projanim_01"
         private const val SPOT_NET_IMPACT = "spotanim.sailing_human_loot_net_cast_impactanim_01"
         private const val SPOT_NET_DRAG = "spotanim.sailing_npc_loot_net_spotanim_01"
-        private const val SPOT_NET_DESPAWN = "spotanim.sailing_npc_loot_net_despawn_01"
+        private const val SPOT_NET_DESPAWN = "spotanim.sailing_npc_loot_net_spotanim_despawn_01"
         private const val NET_DELAY = 30
         private const val NET_CYCLES = 90
         private const val NET_ANGLE = 255
@@ -761,6 +804,24 @@ constructor(
         private const val NET_DRAG_START = 3
         private const val NET_DRAG_TICKS = 4
         private const val NET_PULL_TICKS = 6
+        private const val SOUND_NET_THROW = "synth.sailing_loot_net_throw_01"
+        private const val SOUND_NET_SPLASH = "synth.sailing_loot_net_splash_01"
+        private const val SOUND_NET_MOVE = "synth.sailing_loot_net_move_01"
+
+        private const val ATTACK_SOUND_RADIUS = 8
+        private const val CLIENT_CYCLES_PER_TICK = 30
+        private val KRAKEN_CASTERS =
+            setOf(SeaCreature.PygmyKraken, SeaCreature.SpinedKraken, SeaCreature.ArmouredKraken, SeaCreature.VampyreKraken)
+        private const val SPOT_KRAKEN_CAST = "spotanim.spotanim_kraken_magic02"
+        private const val SPOT_KRAKEN_CAST_SECOND = "spotanim.spotanim_kraken_magic01"
+        private val KRAKEN_PROJECTILES = listOf("spotanim.projanim_kraken_magic02", "spotanim.projanim_kraken_magic01")
+        private const val KRAKEN_PROJ_START = 41
+        private const val KRAKEN_PROJ_MIN_FLIGHT = 19
+        private const val KRAKEN_PROJ_FLIGHT_PER_TILE = 10
+        private const val KRAKEN_PROJ_START_HEIGHT = 59
+        private const val KRAKEN_PROJ_END_HEIGHT = 146
+        private const val KRAKEN_PROJ_ANGLE = 15
+        private const val KRAKEN_PROJ_PROGRESS = 11
 
         /** The chance an attack roll beats a defence roll. */
         public fun hitChance(attack: Int, defence: Int): Double =

@@ -66,22 +66,22 @@ public enum class SeaCreature(
     ),
     PygmyKraken(
         "npc.sailing_pygmy_kraken", maxHit = 10, attackSpeed = 5, style = SeaAttackStyle.Magic, heavyDefence = 60, reach = 6,
-        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = null,
+        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = "synth.pygmy_kraken_attack_02",
         deathSound = null, defendSound = null, bountyXp = 14575, armour = 0,
     ),
     SpinedKraken(
         "npc.sailing_spined_kraken", maxHit = 14, attackSpeed = 5, style = SeaAttackStyle.Magic, heavyDefence = 60, reach = 6,
-        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = null,
+        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = "synth.pygmy_kraken_attack_02",
         deathSound = null, defendSound = null, bountyXp = 30965, armour = 0,
     ),
     ArmouredKraken(
         "npc.sailing_armoured_kraken", maxHit = 18, attackSpeed = 5, style = SeaAttackStyle.Magic, heavyDefence = 125, reach = 6,
-        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = null,
+        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = "synth.pygmy_kraken_attack_02",
         deathSound = null, defendSound = null, bountyXp = 40370, armour = 0,
     ),
     VampyreKraken(
         "npc.sailing_vampyre_kraken", maxHit = 22, attackSpeed = 5, style = SeaAttackStyle.Magic, heavyDefence = 60, reach = 6,
-        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = null,
+        impactHeight = 20, aggressive = true, attackSeq = "seq.npc_kraken01_magic01", deathSeq = "seq.npc_kraken01_death01", attackSound = "synth.pygmy_kraken_attack_02",
         deathSound = null, defendSound = null, bountyXp = 47080, armour = 0,
     ),
     VeiledKraken(

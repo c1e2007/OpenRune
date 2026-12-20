@@ -55,6 +55,9 @@ constructor(private val hitpoints: BoatHitpoints, private val boats: SailingBoat
             mes(NOT_ABOARD)
             return
         }
+        if (hitpoints.isSinking(boat)) {
+            return
+        }
         if (!ConsumableDelayState.canConsume(this, ConsumableType.FOOD)) {
             return
         }

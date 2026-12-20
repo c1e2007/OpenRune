@@ -109,6 +109,8 @@ class SeaCombatTest {
             player.opNpc1(corpse)
             advanceUntil({ combat.corpses.isEmpty() }, timeoutTicks = 20)
             assertTrue(combat.corpses.isEmpty())
+            // The loot comes at once; the net takes the corpse once it has dragged it in.
+            advanceUntil({ !corpse.isSlotAssigned }, timeoutTicks = 20)
             assertFalse(corpse.isSlotAssigned)
             // Its loot (the seeded roll isn't the 1 in 50 of nothing) lands in the pack.
             assertTrue((1 until player.inv.size).any { player.inv[it] != null })

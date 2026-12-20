@@ -6,7 +6,9 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.NpcMode
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.soundSynth
+import org.rsmod.api.player.protect.ProtectedAccessLauncher
 import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.content.skills.sailing.scripts.SailingScript
 import org.rsmod.events.EventBus
@@ -24,8 +26,10 @@ import org.rsmod.routefinder.collision.CollisionFlagMap
  *   boat sails at full health), and shown on the sidepanel.
  * - While the owner is aboard, the boat's HP-bar NPC stands on its deck: damage shows as hitsplats
  *   on it with the boat's health bar, the owner's own and everyone else's.
- * - At 0 the boat capsizes: the owner keeps their inventory and is taken to the last port they set
- *   sail from, the hold loses what a recovery loses, and the boat waits capsized for a shipwright.
+ * - At 0 the boat capsizes (rsprox): the sails come down at once, the owner fades out 5 ticks on,
+ *   is back at the last port they set sail from a tick later, keeping their inventory, while the
+ *   hold loses what a recovery loses, and is told a tick after that. The boat then waits capsized
+ *   for a shipwright.
  */
 @Singleton
 public class BoatHitpoints
@@ -36,9 +40,12 @@ constructor(
     private val collision: CollisionFlagMap,
     private val eventBus: EventBus,
     private val players: PlayerList,
+    private val launcher: ProtectedAccessLauncher,
 ) {
     private val hpNpcs = HashMap<Boat, Npc>()
     private val pending = HashMap<Boat, Int>()
+    private val sinking = HashMap<Boat, Int>()
+    private val toTell = HashSet<Player>()
 
     public fun max(player: Player, slot: Int, type: BoatType): Int =
         BoatParts.look(player, slot, type).stats.hitpoints
@@ -70,19 +77,35 @@ constructor(
      * boat's sound, and a capsize at 0. Returns the hitpoints left.
      */
     public fun damage(boat: Boat, amount: Int): Int {
+        if (boat in sinking) {
+            return 0
+        }
         val player = boat.owner
         val left = (current(boat) - amount.coerceAtLeast(0)).coerceAtLeast(0)
         store(boat, left)
         showHit(boat, amount, left)
         player.soundSynth(if (amount > 0) SOUND_DAMAGED else SOUND_BLOCKED)
         if (left == 0) {
-            capsize(boat)
+            sink(boat)
         }
         return left
     }
 
+    public fun isSinking(boat: Boat): Boolean = boat in sinking
+
+    private fun sink(boat: Boat) {
+        sinking[boat] = 0
+        val player = boat.owner
+        boat.helmPlayer?.let { SailingScript.releaseHelm(it, boat, stop = true) }
+        player.resetAnim()
+        player.soundSynth(SOUND_SAILS_DOWN)
+    }
+
     /** Repairs [boat] by up to [amount]. Returns how much it was repaired. */
     public fun heal(boat: Boat, amount: Int): Int {
+        if (boat in sinking) {
+            return 0
+        }
         val before = current(boat)
         val after = (before + amount.coerceAtLeast(0)).coerceAtMost(max(boat))
         store(boat, after)
@@ -120,9 +143,41 @@ constructor(
         }
         PlayerBoats.markCapsized(player, boat.slot)
         player.setVarbit(storedVarbit(boat.slot), 0)
-        // The capsize's own sound (the cache's sailing_capsized_01; no capture of it yet).
-        player.soundSynth(SOUND_CAPSIZED)
         eventBus.publish(BoatLeft(player, boat, disembarked = false))
+    }
+
+    /** The owner left mid-capsize (logged out): the boat is capsized all the same. */
+    private fun sankWithoutOwner(boat: Boat) {
+        val player = boat.owner
+        BoatAtSea.clear(player)
+        CargoHold.loseCargo(CargoHold.inventory(player, boat.slot), player)
+        PlayerBoats.markCapsized(player, boat.slot)
+        player.setVarbit(storedVarbit(boat.slot), 0)
+    }
+
+    private fun tickSinking() {
+        for (player in toTell) {
+            if (!player.isSlotAssigned) continue
+            player.mes(CAPSIZED)
+            launcher.launch(player) { mesbox(CAPSIZED_HELP) }
+        }
+        toTell.clear()
+        for (boat in sinking.keys.toList()) {
+            val ticks = sinking.getValue(boat) + 1
+            sinking[boat] = ticks
+            val player = boat.owner
+            when (ticks) {
+                FADE_TICK -> {
+                    player.anim(SEQ_FADE)
+                    player.soundSynth(SOUND_CAPSIZED)
+                }
+                RETURN_TICK -> {
+                    sinking.remove(boat)
+                    capsize(boat)
+                    toTell += player
+                }
+            }
+        }
     }
 
     /** The boat's HP-bar NPC comes aboard a tick after its owner (rsprox). */
@@ -133,6 +188,9 @@ constructor(
 
     public fun left(boat: Boat) {
         pending.remove(boat)
+        if (sinking.remove(boat) != null) {
+            sankWithoutOwner(boat)
+        }
         val npc = hpNpcs.remove(boat) ?: return
         if (npc.isSlotAssigned) {
             npcRepo.del(npc, Int.MAX_VALUE)
@@ -142,6 +200,9 @@ constructor(
     public fun hpNpc(boat: Boat): Npc? = hpNpcs[boat]
 
     public fun tick() {
+        if (sinking.isNotEmpty() || toTell.isNotEmpty()) {
+            tickSinking()
+        }
         if (pending.isEmpty()) {
             return
         }
@@ -184,6 +245,14 @@ constructor(
         public const val SOUND_CAPSIZED: String = "synth.sailing_capsized_01"
         public const val SOUND_BLOCKED: String = "synth.sailing_boat_no_damage_01"
         public const val SOUND_DAMAGED: String = "synth.barracuda_trials_boat_damage_01"
+        public const val SOUND_SAILS_DOWN: String = "synth.sailing_sail_full_to_down_01"
+        public const val SEQ_FADE: String = "seq.vmq4_human_fadeout_walkmerge"
+        public const val FADE_TICK: Int = 5
+        public const val RETURN_TICK: Int = 6
+        public const val CAPSIZED: String = "Oh dear, your boat has capsized! You barely make your way back to land."
+        public const val CAPSIZED_HELP: String =
+            "$CAPSIZED You'll now need to speak to a shipwright to recover your boat. To find a " +
+                "shipwright, just look for the relevant icon on your map"
         private const val HP_NPC_DELAY = 1
         private const val SPLAT_BLOCK_MINE = 12
         private const val SPLAT_BLOCK_OTHERS = 13
