@@ -991,9 +991,9 @@ public object SailingPorts {
             buoy = CoordGrid(1962, 4053, 0),
             gangplank = CoordGrid(1954, 4055, 0),
             landing = CoordGrid(1955, 4058, 0),
-            raftMooring = BoatPlacement(250176, 519616, 0, 512),
-            skiffMooring = BoatPlacement(250176, 519744, 0, 512),
-            sloopMooring = BoatPlacement(250176, 519744, 0, 512),
+            raftMooring = BoatPlacement(250432, 518592, 0, 512),
+            skiffMooring = BoatPlacement(250432, 518592, 0, 512),
+            sloopMooring = BoatPlacement(250432, 518464, 0, 512),
         ),
         SailingPort(
             id = "grimstone",
