@@ -78,7 +78,7 @@ public class PandemoniumNpcsScript @Inject constructor() : PluginScript() {
                 "stat.prayer", "stat.magic", "stat.cooking", "stat.woodcutting", "stat.fletching",
                 "stat.fishing", "stat.firemaking", "stat.crafting", "stat.smithing", "stat.mining",
                 "stat.herblore", "stat.agility", "stat.thieving", "stat.slayer", "stat.farming",
-                "stat.runecraft", "stat.hunter", "stat.construction", "stat.sailing",
+                "stat.runecrafting", "stat.hunter", "stat.construction", "stat.sailing",
             )
     }
 }

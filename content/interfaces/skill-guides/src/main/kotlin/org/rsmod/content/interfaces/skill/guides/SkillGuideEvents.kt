@@ -53,7 +53,6 @@ class SkillGuideEvents @Inject constructor(
             }
         }
 
-
         onIfOverlayButton("component.skill_guide:close") {
             player.ifCloseOverlay("interface.skill_guide", eventBus)
         }
@@ -89,8 +88,8 @@ class SkillGuideEvents @Inject constructor(
         player.statMap.setBaseLevel(stat, targetLevel.toByte())
 
         when {
-            levelDelta > 0 -> statAdd(stat, constant = levelDelta,percent = 0)
-            levelDelta < 0 -> statSub(stat, constant = -levelDelta,percent = 0)
+            levelDelta > 0 -> statAdd(stat, constant = levelDelta, percent = 0)
+            levelDelta < 0 -> statSub(stat, constant = -levelDelta, percent = 0)
         }
 
         player.appearance.combatLevel = PlayerSkillXP.calculateCombatLevel(player)
