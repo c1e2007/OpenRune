@@ -397,7 +397,7 @@ constructor(
             BoatSidepanel.clearAboard(player)
             WindCatcher.left(player)
             val fallback =
-                SailingPorts.byPortId(player.varbit(LAST_DOCK))?.landing
+                SailingPorts.byPortId(player.varbit("varbit.sailing_boarded_boat_last_dock"))?.landing
                     ?: SailingPorts.all.first().landing
             player.coords = fallback
         }
