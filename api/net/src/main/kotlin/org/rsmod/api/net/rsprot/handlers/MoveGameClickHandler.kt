@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import net.rsprot.protocol.game.incoming.misc.user.MoveGameClick
 import org.rsmod.api.net.rsprot.player.modLevelTeleMoveSpeed
 import org.rsmod.api.net.rsprot.player.protectedTelejump
+import org.rsmod.api.player.events.WorldEntityEvents
 import org.rsmod.api.player.output.clearMapFlag
 import org.rsmod.api.player.protect.clearPendingAction
 import org.rsmod.api.player.vars.autoEnableRunOnMove
@@ -32,8 +33,14 @@ constructor(
             player.clearMapFlag()
             return
         }
-        player.autoEnableRunOnMove()
         val dest = CoordGrid(message.x, message.z, player.level)
+        val worldEntity = player.worldEntity
+        if (worldEntity != null && !worldEntity.containsDeck(dest)) {
+            player.clearMapFlag()
+            eventBus.publish(WorldEntityEvents.RootClick(player, dest))
+            return
+        }
+        player.autoEnableRunOnMove()
         val speed =
             when (message.keyCombination) {
                 1 -> player.ctrlMoveSpeed()
