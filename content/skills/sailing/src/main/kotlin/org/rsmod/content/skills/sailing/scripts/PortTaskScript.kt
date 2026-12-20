@@ -135,7 +135,7 @@ constructor(
 
     private fun boardLoc(board: String): String? =
         listOf(board, board.removePrefix("the_"))
-            .map { LOC_PORT_TASK_BOARD.getValue("$it") }
+            .mapNotNull { LOC_PORT_TASK_BOARD[it] }
             .firstOrNull { runCatching { it.asRSCM(RSCMType.LOC) }.isSuccess }
 
     private fun ProtectedAccess.openBoard(board: String) {
