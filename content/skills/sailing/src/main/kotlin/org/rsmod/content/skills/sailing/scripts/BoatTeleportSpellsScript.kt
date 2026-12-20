@@ -146,7 +146,7 @@ constructor(
 
     private fun nearestPort(player: Player, sailingLevel: Int): SailingPort? =
         SailingPorts.all
-            .filter { sailingLevel >= it.level && !it.mooringPoint }
+            .filter { sailingLevel >= it.level }
             .minByOrNull { it.landing.chebyshevDistance(player.coords) }
 
     private companion object {
