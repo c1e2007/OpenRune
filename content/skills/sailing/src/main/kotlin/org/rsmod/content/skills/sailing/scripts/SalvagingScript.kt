@@ -150,9 +150,11 @@ constructor(
 
     /** The hook is a deck loc, so its animations go out with the boat's deck, not the world. */
     private fun animateHook(boat: Boat, hook: BoundLocInfo, seq: String) {
-        val coords = hook.coords
+        val localX = hook.coords.x - boat.deckBase.x
+        val localZ = hook.coords.z - boat.deckBase.z
+        val level = hook.coords.level
         BoatDeck.animate(boat, seq) {
-            it.id == hook.id && it.x == coords.x && it.z == coords.z && it.level == coords.level
+            it.id == hook.id && it.x == localX && it.z == localZ && it.level == level
         }
     }
 
@@ -235,10 +237,10 @@ constructor(
         val ticks = clock.cycle - session.start
         if (ticks == SETTLE_TICKS) {
             session.hotspot?.let { player.setVarbit(atFacility(it), 1) }
-            anim(session.anims.idle)
-            animateHook(session.boat, session.loc, session.anims.locIdle)
         }
         if (ticks >= SETTLE_TICKS && (ticks - SETTLE_TICKS) % ROLL_TICKS == 0) {
+            anim(session.anims.idle)
+            animateHook(session.boat, session.loc, session.anims.locIdle)
             val (low, high) = type.success[session.tier]
             if (statRandom(SAILING, low, high, invisibleLevels)) {
                 if (inv.isFull()) {
