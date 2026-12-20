@@ -65,8 +65,6 @@ constructor(
         onOpNpc1(OLD_GROG) { talkToOldGrog(it.npc) }
         onOpNpc1(OLD_GROG_VIS) { talkToOldGrog(it.npc) }
         onOpLoc1(INTRO_SALVAGING_HOOK) { salvageIntroWreck() }
-        onOpLoc1(CRATE_HAMMERS) { takeShipyardTool(HAMMER, "a hammer") }
-        onOpLoc1(CRATE_SAWS) { takeShipyardTool(SAW, "a saw") }
         onOpLoc1(PORT_SARIM_LEDGER_TABLE) { usePortSarimLedger() }
         onOpLoc1(PANDEMONIUM_LEDGER_TABLE) { usePandemoniumLedger() }
         onEvent<GameLifecycle.StartCycle> { tickVoyages() }
@@ -515,8 +513,6 @@ constructor(
         private const val OLD_GROG_VIS = "npc.sailing_intro_grog_vis"
 
         private const val INTRO_SALVAGING_HOOK = "loc.sailing_intro_salvaging_hook_ops"
-        private const val CRATE_HAMMERS = "loc.crate_hammers"
-        private const val CRATE_SAWS = "loc.crate_saws"
         private const val PORT_SARIM_LEDGER_TABLE = "loc.dock_loading_bay_ledger_table_port_sarim"
         private const val PANDEMONIUM_LEDGER_TABLE = "loc.dock_loading_bay_ledger_table_pandemonium"
 
