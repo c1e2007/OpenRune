@@ -43,6 +43,8 @@ constructor(
             rewards {
                 xp(SAILING, COMPLETION_XP)
                 item(SAWMILL_COUPON, 25, label = "25 Sawmill coupons")
+                item(REPAIR_KIT, 2, label = "2 Boat repair kits")
+                item(SPYGLASS, 1, label = "A spyglass")
                 extra("Access to the Sailing skill")
                 extra("Access to the Pandemonium")
                 extra("A raft")
@@ -61,7 +63,10 @@ constructor(
         onOpNpc1(RIBS_PANDEMONIUM) { talkToRibs(it.npc) }
         onOpNpc1(JUNIOR_JIM) { talkToJuniorJim(it.npc) }
         onOpNpc1(OLD_GROG) { talkToOldGrog(it.npc) }
+        onOpNpc1(OLD_GROG_VIS) { talkToOldGrog(it.npc) }
         onOpLoc1(INTRO_SALVAGING_HOOK) { salvageIntroWreck() }
+        onOpLoc1(CRATE_HAMMERS) { takeShipyardTool(HAMMER, "a hammer") }
+        onOpLoc1(CRATE_SAWS) { takeShipyardTool(SAW, "a saw") }
         onOpLoc1(PORT_SARIM_LEDGER_TABLE) { usePortSarimLedger() }
         onOpLoc1(PANDEMONIUM_LEDGER_TABLE) { usePandemoniumLedger() }
         onEvent<GameLifecycle.StartCycle> { tickVoyages() }
@@ -82,11 +87,27 @@ constructor(
                 continue
             }
             val pos = CoordGrid(boat.motion.tileX, boat.motion.tileZ, 0)
-            if (pos.chebyshevDistance(WRECK_COORDS) <= WRECK_REACH_RADIUS && reachedWreckNotified.add(player)) {
+            if (pos.x in WRECK_MIN_X..WRECK_MAX_X && pos.z in WRECK_MIN_Z..WRECK_MAX_Z && reachedWreckNotified.add(player)) {
                 player.setVarbit(VARBIT_REACHED_WRECK, 1)
+                if (quest.getQuestStage(player) < STAGE_AT_WRECK) {
+                    player.setVarbit(VARBIT_PANDEMONIUM, STAGE_AT_WRECK)
+                }
                 player.mes("Anne: Stop here! Lower the salvaging hook on deck!")
             }
         }
+    }
+
+    private fun ProtectedAccess.takeShipyardTool(obj: String, label: String) {
+        if (inv.contains(obj)) {
+            mes("You already have $label.")
+            return
+        }
+        if (inv.freeSpace() == 0) {
+            mes("You don't have enough inventory space.")
+            return
+        }
+        invAdd(inv, obj, 1)
+        mes("You take $label from the crate.")
     }
 
     /* Port Sarim: Will & Anne */
@@ -468,6 +489,7 @@ constructor(
         public const val STAGE_STARTED: Int = 2
         public const val STAGE_READY_TO_BOARD: Int = 4
         public const val STAGE_AT_HELM: Int = 10
+        public const val STAGE_AT_WRECK: Int = 14
         public const val STAGE_WASHED_UP: Int = 16
         public const val STAGE_TALK_TO_RIBS: Int = 20
         public const val STAGE_RETURN_TO_STEVE: Int = 22
@@ -490,8 +512,11 @@ constructor(
         private const val RIBS_PANDEMONIUM = "npc.sailing_intro_ribs_vis"
         private const val JUNIOR_JIM = "npc.junior_jim"
         private const val OLD_GROG = "npc.sailing_intro_grog"
+        private const val OLD_GROG_VIS = "npc.sailing_intro_grog_vis"
 
         private const val INTRO_SALVAGING_HOOK = "loc.sailing_intro_salvaging_hook_ops"
+        private const val CRATE_HAMMERS = "loc.crate_hammers"
+        private const val CRATE_SAWS = "loc.crate_saws"
         private const val PORT_SARIM_LEDGER_TABLE = "loc.dock_loading_bay_ledger_table_port_sarim"
         private const val PANDEMONIUM_LEDGER_TABLE = "loc.dock_loading_bay_ledger_table_pandemonium"
 
@@ -499,6 +524,9 @@ constructor(
         private const val MEDALLION = "obj.sailing_intro_medallion"
         private const val CARGO_CRATE = "obj.sailing_intro_cargo_crate"
         private const val REPAIR_KIT = "obj.boat_repair_kit"
+        private const val SPYGLASS = "obj.sailing_charting_spyglass"
+        private const val HAMMER = "obj.hammer"
+        private const val SAW = "obj.poh_saw"
         private const val CAPTAINS_LOG_INITIAL = "obj.sailing_log_initial"
         private const val CAPTAINS_LOG_FULL = "obj.sailing_log"
         private const val SAWMILL_COUPON = "obj.sawmill_coupon"
@@ -506,7 +534,11 @@ constructor(
         private const val SALVAGE_DROP_SEQ = "seq.sailing_human_salvage_hook_kandarin_2x5_drop01"
         private const val OVERBOARD_SEQ = "seq.sailing_intro_human_overboard"
 
-        private val WRECK_COORDS = CoordGrid(3030, 3042, 0)
+        private const val WRECK_MIN_X = 3018
+        private const val WRECK_MAX_X = 3040
+        private const val WRECK_MIN_Z = 3030
+        private const val WRECK_MAX_Z = 3050
+        private val WRECK_COORDS = CoordGrid(3031, 3039, 0)
         private const val WRECK_REACH_RADIUS = 12
         private val PANDEMONIUM_BEACH = CoordGrid(3034, 2995, 0)
         private val STEVE_TILE = CoordGrid(3050, 2966, 0)
