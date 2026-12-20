@@ -1,8 +1,6 @@
 package org.rsmod.content.skills.sailing.scripts
 
 import dev.openrune.ServerCacheManager
-import dev.openrune.rscm.RSCM
-import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import kotlin.math.max
 import kotlin.random.Random
