@@ -400,6 +400,7 @@ constructor(
                 SailingPorts.byPortId(player.varbit("varbit.sailing_boarded_boat_last_dock"))?.landing
                     ?: SailingPorts.all.first().landing
             player.coords = fallback
+            launcher.launch(player) { telejump(fallback) }
         }
     }
 
