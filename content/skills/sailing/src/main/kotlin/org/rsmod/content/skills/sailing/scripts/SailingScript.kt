@@ -393,9 +393,13 @@ constructor(
         val back =
             saved != null && owned != null && launcher.launch(player) { reboard(owned, saved) }
         // An account saved aboard with no boat to go back to stands ashore.
-        if (!back && player.varbit(BOARDED) != 0) {
+        if (!back && (player.varbit(BOARDED) != 0 || player.coords.x >= 12800)) {
             BoatSidepanel.clearAboard(player)
             WindCatcher.left(player)
+            val fallback =
+                SailingPorts.byPortId(player.varbit(LAST_DOCK))?.landing
+                    ?: SailingPorts.all.first().landing
+            player.coords = fallback
         }
     }
 
