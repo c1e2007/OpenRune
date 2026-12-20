@@ -3,7 +3,6 @@ package org.rsmod.content.skills.sailing
 import jakarta.inject.Singleton
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.game.entity.Player
 
 /**
@@ -17,7 +16,7 @@ public object Shipwrights {
     private const val SAILING = "stat.sailing"
     private const val NOT_YET = "You need to complete the Pandemonium quest to fully access the Sailing skill."
 
-    public fun hasCompletedPandemonium(player: Player): Boolean = QuestRequirements.hasCompleted(player, PANDEMONIUM)
+    public fun hasCompletedPandemonium(player: Player): Boolean = SailingQuests.completed(player, PANDEMONIUM)
 
     /** Whether the player may use the shipwright's services at [port]: its docking level. */
     public fun mayUseDocks(access: ProtectedAccess, port: SailingPort): Boolean = access.stat(SAILING) >= port.level

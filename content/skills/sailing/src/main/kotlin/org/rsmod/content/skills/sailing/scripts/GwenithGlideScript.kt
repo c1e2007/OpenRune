@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.sailing.scripts
 
+import dev.openrune.types.MesAnimType
 import jakarta.inject.Inject
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.dialogue.Dialogue
@@ -10,19 +11,18 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
 import org.rsmod.api.script.onOpNpc4
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.BoatNames
 import org.rsmod.content.skills.sailing.SailingBoats
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.barracuda.BarracudaTrials
 import org.rsmod.content.skills.sailing.barracuda.GwenithGlide
 import org.rsmod.content.skills.sailing.barracuda.GwenithMechanic
 import org.rsmod.content.skills.sailing.barracuda.ResonanceCrystals
 import org.rsmod.content.skills.sailing.barracuda.TemporTantrum
+import org.rsmod.content.skills.sailing.barracuda.TrialIntroTours
 import org.rsmod.game.entity.Npc
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
-import dev.openrune.types.MesAnimType
-import org.rsmod.content.skills.sailing.barracuda.TrialIntroTours
 
 /**
  * The Gwenith Glide's trial master Gwyna, by Port Gwenith (Wiki: Gwenith Glide, Gwyna and her
@@ -71,7 +71,7 @@ constructor(
 
     private fun ProtectedAccess.onLand(): Boolean = boats.boatAboard(player) == null
 
-    private fun ProtectedAccess.regicide(): Boolean = QuestRequirements.hasCompleted(player, TrialControls.REGICIDE)
+    private fun ProtectedAccess.regicide(): Boolean = SailingQuests.completed(player, TrialControls.REGICIDE)
 
     /* Start-trial */
 

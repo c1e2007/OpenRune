@@ -5,18 +5,17 @@ import dev.openrune.definition.type.widget.IfEvent
 import dev.openrune.types.aconverted.interf.IfButtonOp
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import kotlin.math.abs
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statBase
 import org.rsmod.api.player.ui.IfModalButton
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.repo.obj.ObjRepository
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.BoatMoveMode
 import org.rsmod.content.skills.sailing.BoatParts
 import org.rsmod.content.skills.sailing.BoatType
 import org.rsmod.content.skills.sailing.SailingBoats
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.barracuda.BarracudaShips
 import org.rsmod.content.skills.sailing.barracuda.BarracudaTrials
 import org.rsmod.content.skills.sailing.barracuda.TemporTantrum
@@ -28,6 +27,7 @@ import org.rsmod.content.skills.sailing.varbit
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
+import kotlin.math.abs
 
 /**
  * Start-trial and Start-previous-rank, the helm and crew checks, the rank selection (932), the
@@ -171,7 +171,7 @@ constructor(
         if (player.statBase(TemporTantrum.SAILING_STAT) < course.level) {
             return "You require a Sailing level of ${course.level} to take on the ${course.name}."
         }
-        if (course.requires.regicide && !QuestRequirements.hasCompleted(player, REGICIDE)) {
+        if (course.requires.regicide && !SailingQuests.completed(player, REGICIDE)) {
             return regicideNeeded(course)
         }
         val boat = boats.boatOf(player) ?: return null

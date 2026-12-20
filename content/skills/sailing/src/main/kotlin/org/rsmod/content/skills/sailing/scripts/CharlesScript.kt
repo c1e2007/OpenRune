@@ -6,7 +6,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
-import org.rsmod.content.quest.manager.QuestRequirements
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.charting.Charting
 import org.rsmod.content.skills.sailing.charting.ChartingSea
 import org.rsmod.content.skills.sailing.setVarbit
@@ -235,7 +235,7 @@ class CharlesScript @Inject constructor(private val objRepo: ObjRepository) : Pl
 
     private suspend fun Dialogue.drinkCrates() {
         chatPlayer(neutral, "Can you tell me about drink crates?")
-        if (!QuestRequirements.hasCompleted(access.player, PRYING_TIMES)) {
+        if (!SailingQuests.completed(access.player, PRYING_TIMES)) {
             chatNpc(
                 neutral,
                 "They're a bit of an interesting one. It's been argued that they're not actually completely " +
@@ -276,7 +276,7 @@ class CharlesScript @Inject constructor(private val objRepo: ObjRepository) : Pl
             "Absolutely! Understanding the various currents around the seas is essential. As you sail around, " +
                 "you'll likely spot many currents of potential interest.",
         )
-        if (!QuestRequirements.hasCompleted(access.player, CURRENT_AFFAIRS)) {
+        if (!SailingQuests.completed(access.player, CURRENT_AFFAIRS)) {
             chatPlayer(confused, "But once I spot them, how do I track them?")
             chatNpc(
                 neutral,

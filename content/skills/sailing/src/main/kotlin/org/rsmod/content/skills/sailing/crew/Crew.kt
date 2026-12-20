@@ -2,8 +2,8 @@ package org.rsmod.content.skills.sailing.crew
 
 import org.rsmod.api.player.stat.stat
 import org.rsmod.api.player.stat.statBase
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.BoatType
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.setVarbit
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
@@ -190,7 +190,7 @@ public object Crew {
 
     public fun byKey(key: String): Crewmate = ALL.first { it.key == key }
 
-    public fun pandemoniumDone(player: Player): Boolean = QuestRequirements.hasCompleted(player, PANDEMONIUM)
+    public fun pandemoniumDone(player: Player): Boolean = SailingQuests.completed(player, PANDEMONIUM)
 
     public fun canManage(player: Player): Boolean = player.stat(SAILING) >= MANAGE_LEVEL
 
@@ -199,7 +199,7 @@ public object Crew {
         if (player.stat(SAILING) < crew.level) {
             return false
         }
-        if (crew.quests.any { !QuestRequirements.hasCompleted(player, it) }) {
+        if (crew.quests.any { !SailingQuests.completed(player, it) }) {
             return false
         }
         if (crew.diaries.any { player.vars[it] == 0 }) {

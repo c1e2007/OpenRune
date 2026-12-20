@@ -17,34 +17,34 @@ import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc5
 import org.rsmod.api.script.onOpNpc4
 import org.rsmod.api.script.onPlayerLogout
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.Boat
 import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.BoatPart
 import org.rsmod.content.skills.sailing.BoatPartXp
 import org.rsmod.content.skills.sailing.BoatParts
-import org.rsmod.content.skills.sailing.BuildCheat
-import org.rsmod.content.skills.sailing.LostSchematics
-import org.rsmod.content.skills.sailing.PartOption
 import org.rsmod.content.skills.sailing.BoatPlacement
 import org.rsmod.content.skills.sailing.BoatSelection
 import org.rsmod.content.skills.sailing.BoatSelection.selectBoat
 import org.rsmod.content.skills.sailing.BoatSelectionMode
 import org.rsmod.content.skills.sailing.BoatSidepanel
 import org.rsmod.content.skills.sailing.BoatType
-import org.rsmod.content.skills.sailing.boatRow
+import org.rsmod.content.skills.sailing.BuildCheat
 import org.rsmod.content.skills.sailing.CargoHold
 import org.rsmod.content.skills.sailing.DeckTile
 import org.rsmod.content.skills.sailing.Facility
+import org.rsmod.content.skills.sailing.LostSchematics
+import org.rsmod.content.skills.sailing.PartOption
 import org.rsmod.content.skills.sailing.PlayerBoats
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.SailingPort
 import org.rsmod.content.skills.sailing.SailingPorts
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.Shipwrights
 import org.rsmod.content.skills.sailing.Shipwrights.cantHelpYet
 import org.rsmod.content.skills.sailing.Shipwrights.noBoats
 import org.rsmod.content.skills.sailing.Shipwrights.noPermission
 import org.rsmod.content.skills.sailing.ShipyardEntrance
+import org.rsmod.content.skills.sailing.boatRow
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -500,7 +500,7 @@ constructor(
             return false
         }
         val quest = questRow?.let { RSCM.getReverseMapping(RSCMType.DBROW, it).removePrefix("dbrow.") }
-        if (quest != null && !QuestRequirements.hasCompleted(player, quest)) {
+        if (quest != null && !SailingQuests.completed(player, quest)) {
             return false
         }
         val (stat, level) = otherStat ?: return true

@@ -7,9 +7,6 @@ import dev.openrune.types.MoveRestrict
 import dev.openrune.types.NpcMode
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.sign
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.npc.isValidTarget
 import org.rsmod.api.player.output.MiscOutput
@@ -28,8 +25,8 @@ import org.rsmod.api.script.onOpHeld5
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerLogout
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.SailingBoats
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.charting.Charting
 import org.rsmod.content.skills.sailing.charting.ChartingSpot
 import org.rsmod.content.skills.sailing.charting.ChartingType
@@ -41,6 +38,9 @@ import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.collision.CollisionFlagMap
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.sign
 
 /**
  * - Track-current, aboard and within 8 tiles of a duck task's start (after Current Affairs and at
@@ -138,7 +138,7 @@ constructor(
 
     private fun ProtectedAccess.canTrack(spot: ChartingSpot): Boolean =
         spot.key == QUEST_CURRENT ||
-            (QuestRequirements.hasCompleted(player, CURRENT_AFFAIRS) && stat(Charting.SAILING) >= LEVEL)
+            (SailingQuests.completed(player, CURRENT_AFFAIRS) && stat(Charting.SAILING) >= LEVEL)
 
     private fun spotNear(here: CoordGrid): ChartingSpot? =
         Charting.spotsOf(ChartingType.CurrentDuck)

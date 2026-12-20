@@ -4,8 +4,6 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
-import kotlin.math.max
-import kotlin.random.Random
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.mechanics.toxins.impl.PlayerDisease
 import org.rsmod.api.mechanics.toxins.impl.PlayerPoison
@@ -23,8 +21,8 @@ import org.rsmod.api.script.onPlayerQueueWithArgs
 import org.rsmod.api.table.PotionEffectRow
 import org.rsmod.content.drops.clueScrollTransformObj
 import org.rsmod.content.other.consumables.potion.PotionEffectService
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.SailingBoats
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.charting.Charting
 import org.rsmod.content.skills.sailing.charting.ChartingSpot
 import org.rsmod.content.skills.sailing.charting.DrinkCrates
@@ -37,6 +35,8 @@ import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 import org.rsmod.routefinder.collision.CollisionFlagMap
+import kotlin.math.max
+import kotlin.random.Random
 
 /**
  * transcript and its drinks' pages:
@@ -97,7 +97,7 @@ constructor(
      */
     private fun org.rsmod.game.entity.Player.markPryingTimesStout() {
         val spot = Charting.spot(DrinkCrates.PRYING_TIMES) ?: return
-        if (QuestRequirements.hasCompleted(this, PRYING_TIMES_QUEST) && !Charting.isCharted(this, spot)) {
+        if (SailingQuests.completed(this, PRYING_TIMES_QUEST) && !Charting.isCharted(this, spot)) {
             Charting.mark(this, spot)
         }
     }
@@ -114,7 +114,7 @@ constructor(
         if (SailingScript.leaveHelm(player, boat)) {
             delay(1)
         }
-        if (!QuestRequirements.hasCompleted(player, PRYING_TIMES_QUEST)) {
+        if (!SailingQuests.completed(player, PRYING_TIMES_QUEST)) {
             mesbox(if (player.vars[PRYING_TIMES_STAGE] == 0) SEE_STEVE else FINISH_STEVE)
             return
         }
