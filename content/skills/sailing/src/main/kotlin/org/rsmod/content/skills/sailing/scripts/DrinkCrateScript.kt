@@ -304,17 +304,12 @@ constructor(
     }
 
     private fun ProtectedAccess.mediumClue() {
-        val owned = listOf(inv, bank).any { held ->
-            held.objs.any { obj ->
-                val name = obj?.let { RSCM.getReverseMapping(RSCMType.OBJ, it.id) }?.removePrefix("obj.")
-                name != null && (name.startsWith("trail_clue_medium") || name == "league_clue_box_medium")
-            }
-        }
-        if (owned || inv.freeSpace() == 0) {
+        val reward = player.clueScrollTransformObj(MEDIUM_CLUE)
+        if (reward == null || inv.freeSpace() == 0) {
             mes("You have a sneaking suspicion that you would have received a medium scroll box.")
             return
         }
-        invAdd(inv, player.clueScrollTransformObj(MEDIUM_CLUE) ?: MEDIUM_CLUE, 1)
+        invAdd(inv, reward, 1)
     }
 
     private fun ProtectedAccess.potion(row: String) {
