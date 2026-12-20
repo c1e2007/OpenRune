@@ -20,6 +20,7 @@ import org.rsmod.content.skills.sailing.OwnedBoat
 import org.rsmod.content.skills.sailing.PlayerBoats
 import org.rsmod.content.skills.sailing.SailingPort
 import org.rsmod.content.skills.sailing.SailingPorts
+import org.rsmod.content.skills.sailing.Shipwrights
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -47,6 +48,10 @@ constructor(
 
     private suspend fun ProtectedAccess.castSummonBoat(spell: MagicSpell) {
         if (actionDelay > mapClock) {
+            return
+        }
+        if (!Shipwrights.hasCompletedPandemonium(player)) {
+            mes("You need to complete the Pandemonium quest to use Sailing spells.")
             return
         }
         if (player.worldEntity != null) {
@@ -95,6 +100,10 @@ constructor(
 
     private suspend fun ProtectedAccess.castTeleportToBoat(spell: MagicSpell) {
         if (actionDelay > mapClock) {
+            return
+        }
+        if (!Shipwrights.hasCompletedPandemonium(player)) {
+            mes("You need to complete the Pandemonium quest to use Sailing spells.")
             return
         }
         if (player.worldEntity != null) {

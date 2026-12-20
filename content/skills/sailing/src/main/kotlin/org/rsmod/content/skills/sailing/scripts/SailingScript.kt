@@ -43,6 +43,7 @@ import org.rsmod.content.skills.sailing.SailButtons
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.SailingPort
 import org.rsmod.content.skills.sailing.SailingPorts
+import org.rsmod.content.skills.sailing.Shipwrights
 import org.rsmod.content.skills.sailing.WindCatcher
 import org.rsmod.content.skills.sailing.setVarbit
 import org.rsmod.content.skills.sailing.varbit
@@ -112,6 +113,10 @@ constructor(
 
     private suspend fun ProtectedAccess.board(gangplank: Int) {
         val port = portAt(gangplank) ?: return
+        if (!Shipwrights.hasCompletedPandemonium(player) && !PandemoniumQuest.mayBoardBoat(player)) {
+            mes("You need to complete the Pandemonium quest to access the Sailing skill. Speak to Will and Anne at the Port Sarim docks.")
+            return
+        }
         if (player.worldEntity != null) {
             mes("You're already on a boat.")
             return
