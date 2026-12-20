@@ -1,6 +1,7 @@
 package org.rsmod.content.skills.sailing.scripts
 
 import jakarta.inject.Inject
+import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.content.quest.manager.ItemRewardDisplay
@@ -52,7 +53,7 @@ public class PandemoniumQuest @Inject constructor() :
             }
             else -> {
                 startDialogue(npc) {
-                    chatNpc(neutral, "You've got your own boat to worry about now. Check in with Steve on The Pandemonium.")
+                    chatNpc(neutral, "You've got your own boat to worry about now. Check in with Ribs on The Pandemonium.")
                 }
             }
         }
@@ -100,12 +101,18 @@ public class PandemoniumQuest @Inject constructor() :
                 invAdd(inv, OLD_CUP, 1)
             }
             telejump(PANDEMONIUM_SHORE)
-            quest.setQuestStage(access, STAGE_WASHED_UP)
-            mes("You wash up on the shores of The Pandemonium.")
+            setStageAndHint(access, STAGE_WASHED_UP)
+            mes("You wash up on the shores of The Pandemonium. Speak to Ribs to find a way off the island.")
         }
     }
 
+    private fun setStageAndHint(access: ProtectedAccess, stage: Int) {
+        quest.setQuestStage(access, stage)
+        MiscOutput.hintArrowTile(access.player, RIBS_TILE, 0)
+    }
+
     private suspend fun ProtectedAccess.talkToRibs(npc: Npc) {
+        MiscOutput.hintArrowReset(player)
         val current = quest.getQuestStage(player)
         when {
             current < STAGE_WASHED_UP -> {
@@ -182,14 +189,14 @@ public class PandemoniumQuest @Inject constructor() :
     private suspend fun ProtectedAccess.deliverCargoDialogue(npc: Npc) {
         startDialogue(npc) {
             if (!inv.contains(CARGO_CRATE)) {
-                chatNpc(quiz, "Did you drop the cargo crate from The Pandemonium? Go grab another from Steve.")
+                chatNpc(quiz, "Did you drop the cargo crate from The Pandemonium? Go grab another from Ribs.")
                 return@startDialogue
             }
             invDel(inv, CARGO_CRATE, 1)
             statAdvance(SAILING, CARGO_DELIVERY_XP)
             quest.setQuestStage(access, STAGE_DELIVERED)
             chatNpc(shocked, "Well I'll be — you actually made it back from The Pandemonium with your own raft and a cargo delivery!")
-            chatNpc(neutral, "Fair play to you. Head back to Steve on The Pandemonium to claim your full sailing papers.")
+            chatNpc(neutral, "Fair play to you. Head back to Ribs on The Pandemonium to claim your full sailing papers.")
         }
     }
 
@@ -215,19 +222,19 @@ public class PandemoniumQuest @Inject constructor() :
                     line("I should speak to <red>Will</red> or <red>Anne</red> on the Port Sarim docks when I am ready to set sail.")
                 current == STAGE_WASHED_UP -> {
                     strike("Will and Anne betrayed me after we salvaged a medallion and shoved me overboard.")
-                    line("I washed up on <red>The Pandemonium</red>. I should speak to <red>Steve</red> on the island to find a way off.")
+                    line("I washed up on <red>The Pandemonium</red>. I should speak to <red>Ribs</red> on the island to find a way off.")
                 }
                 current == STAGE_HAS_RAFT -> {
-                    strike("I traded my old cup to Steve for my very own raft.")
-                    line("I should speak to <red>Steve</red> on The Pandemonium to pick up cargo for my maiden voyage back to Port Sarim.")
+                    strike("I traded my old cup to Ribs for my very own raft.")
+                    line("I should speak to <red>Ribs</red> on The Pandemonium to pick up cargo for my maiden voyage back to Port Sarim.")
                 }
                 current == STAGE_CARGO_RUN -> {
-                    strike("I traded my old cup to Steve for my very own raft and picked up a cargo crate.")
+                    strike("I traded my old cup to Ribs for my very own raft and picked up a cargo crate.")
                     line("I need to board my raft at <red>The Pandemonium</red> and deliver the cargo crate to <red>Will</red> or <red>Anne</red> at the Port Sarim docks.")
                 }
                 current == STAGE_DELIVERED -> {
                     strike("I sailed my raft to Port Sarim and delivered the cargo crate.")
-                    line("I should return to <red>Steve</red> on <red>The Pandemonium</red> to complete the quest and unlock Sailing.")
+                    line("I should return to <red>Ribs</red> on <red>The Pandemonium</red> to complete the quest and unlock Sailing.")
                 }
             }
         }
@@ -266,6 +273,7 @@ public class PandemoniumQuest @Inject constructor() :
 
         private const val OVERBOARD_SEQ = "seq.sailing_intro_human_overboard"
         private val PANDEMONIUM_SHORE = CoordGrid(3068, 2987, 0)
+        private val RIBS_TILE = CoordGrid(3056, 2974, 0)
 
         /** True once the player has their raft during Pandemonium or has completed the quest. */
         public fun mayBoardBoat(player: Player): Boolean =
