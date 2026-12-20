@@ -20,6 +20,7 @@ import org.rsmod.content.skills.sailing.OwnedBoat
 import org.rsmod.content.skills.sailing.PlayerBoats
 import org.rsmod.content.skills.sailing.SailingPort
 import org.rsmod.content.skills.sailing.SailingPorts
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -51,6 +52,10 @@ constructor(
         }
         if (player.worldEntity != null) {
             mes("You cannot summon a boat while you are already aboard one.")
+            return
+        }
+        if (!SailingQuests.completed(player, SailingQuests.PANDEMONIUM)) {
+            mes(NEED_PANDEMONIUM)
             return
         }
         val sailingLevel = stat(SAILING)
@@ -95,6 +100,10 @@ constructor(
         }
         if (player.worldEntity != null) {
             mes("You are already aboard a boat.")
+            return
+        }
+        if (!SailingQuests.completed(player, SailingQuests.PANDEMONIUM)) {
+            mes(NEED_PANDEMONIUM)
             return
         }
         val eligible =
@@ -155,6 +164,7 @@ constructor(
         private const val SAILING = "stat.sailing"
         private const val MAGIC = "stat.magic"
         private const val SUMMON_DOCK_RANGE = 15
+        private const val NEED_PANDEMONIUM = "You need to complete Pandemonium to cast this spell."
         private const val SUMMON_XP = 66.0
         private const val TELEPORT_XP = 77.0
         private const val CAST_DELAY = 3

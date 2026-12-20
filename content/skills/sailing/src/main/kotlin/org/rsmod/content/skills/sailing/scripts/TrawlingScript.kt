@@ -8,10 +8,10 @@ import dev.openrune.rscm.RSCMType
 import dev.openrune.types.util.UncheckedType
 import jakarta.inject.Inject
 import org.rsmod.api.game.process.GameLifecycle
-import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.events.skilling.SkillingProduct
 import org.rsmod.api.player.events.skilling.SkillingProductPrepareEvent
 import org.rsmod.api.player.events.skilling.SkillingProductSource
+import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onEvent
@@ -29,6 +29,7 @@ import org.rsmod.content.skills.sailing.BoatFacilityButton
 import org.rsmod.content.skills.sailing.BoatLeft
 import org.rsmod.content.skills.sailing.CargoHold
 import org.rsmod.content.skills.sailing.DeckTile
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.setVarbit
 import org.rsmod.content.skills.sailing.trawling.BoatNets
@@ -200,8 +201,7 @@ constructor(
             mes(if (right) Trawling.RIGHT_DEPTH else Trawling.WRONG_DEPTH)
         }
         val tier = session.net.tier
-        val rollXp = (if (right) tier.rollXp else tier.rollXp / 2) * BoatFacilitiesScript.sailingXpMultiplier(session.boat)
-        statAdvance(SAILING, rollXp)
+        statAdvance(SAILING, KegBonuses.sailingXp(player, if (right) tier.rollXp else tier.rollXp / 2))
         if (random.of(CHART_ROLL) >= kind.chance(level)) {
             return
         }
@@ -210,10 +210,10 @@ constructor(
         if (!right) {
             count = count / 2 + if (count % 2 == 1 && random.randomBoolean()) 1 else 0
         }
-        if (BoatFacilitiesScript.rollChumExtraFish(player, session.boat)) {
+        if (BoatFacilitiesScript.rollChumExtraFish(player, session.boat, random)) {
             count += 1
         }
-        if (kotlin.random.Random.nextDouble() < BoatFacilitiesScript.trawlingExtraFishChance(session.boat)) {
+        if (random.randomDouble() < KegBonuses.trawlingExtraFishChance(session.boat)) {
             count += 1
         }
         val caught = session.nets.add(fish.obj, count)

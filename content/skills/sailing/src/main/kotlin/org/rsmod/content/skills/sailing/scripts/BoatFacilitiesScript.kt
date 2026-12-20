@@ -3,21 +3,22 @@ package org.rsmod.content.skills.sailing.scripts
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
-import kotlin.math.abs
-import kotlin.random.Random
 import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statAdvance
+import org.rsmod.api.random.GameRandom
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.stats.xpmod.XpModifiers
-import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.Boat
+import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.CargoHold
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
+import org.rsmod.content.skills.sailing.SailingQuests
 import org.rsmod.content.skills.sailing.WindCatcher
 import org.rsmod.content.skills.sailing.trawling.ShoalKind
 import org.rsmod.content.skills.sailing.trawling.Shoals
@@ -28,6 +29,7 @@ import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+import kotlin.math.abs
 
 public class BoatFacilitiesScript
 @Inject
@@ -36,6 +38,7 @@ constructor(
     private val shoals: Shoals,
     private val clock: MapClock,
     private val xpMods: XpModifiers,
+    private val random: GameRandom,
 ) : PluginScript() {
     private val extractorLastHarvest = HashMap<Player, Int>()
 
@@ -91,6 +94,7 @@ constructor(
         if (existing != null) {
             boat.entity.setDeckLoc(existing.copy(id = newId))
         }
+        BoatFacilities.setKegContents(boat.owner, boat.slot, boat.type, localX, localZ, newId)
         val drink = KEGS[kegLoc]
         anim(HARVEST_SEQ)
         mes("You fill the keg with ${drink?.name ?: "ale"}. ${drink?.buffNote ?: ""}")
@@ -115,6 +119,7 @@ constructor(
         if (existing != null) {
             boat.entity.setDeckLoc(existing.copy(id = emptyId))
         }
+        BoatFacilities.setKegContents(boat.owner, boat.slot, boat.type, localX, localZ, emptyId)
         mes("You empty the ${drink.name} out of the keg.")
     }
 
@@ -129,9 +134,9 @@ constructor(
         }
         extractorLastHarvest[player] = now
         anim(HARVEST_SEQ)
-        val xp = EXTRACTOR_XP * xpMods.get(player, SAILING) * sailingXpMultiplier(boat)
-        player.statAdvance(SAILING, xp)
-        if (QuestRequirements.hasCompleted(player, QUEST_SOTE) && Random.nextInt(SHARD_DENOMINATOR) == 0 && !inv.isFull()) {
+        player.statAdvance(SAILING, KegBonuses.sailingXp(player, EXTRACTOR_XP * xpMods.get(player, SAILING)))
+        val sote = SailingQuests.completed(player, SailingQuests.SONG_OF_THE_ELVES)
+        if (sote && random.of(SHARD_DENOMINATOR) == 0 && !inv.isFull()) {
             invAdd(inv, CRYSTAL_SHARD, 1)
             mes("You also find a crystal shard!")
         }
@@ -250,7 +255,6 @@ constructor(
     public companion object {
         private const val SAILING = "stat.sailing"
         private const val FISHING = "stat.fishing"
-        private const val QUEST_SOTE = "quest_sote"
         private const val HARVEST_SEQ = "seq.human_pickuptable"
         private const val EXTRACTOR_CYCLE_TICKS = 109
         private const val EXTRACTOR_XP = 250.0
@@ -258,37 +262,22 @@ constructor(
         private const val KEG_FILL_COUNT = 25
         private const val CHUM_FISHING_LEVEL = 64
         private const val CRYSTAL_SHARD = "obj.prif_crystal_shard"
-        private const val FISH_OFFCUTS = "obj.sailing_fish_offcuts"
+        private const val FISH_OFFCUTS = "obj.brut_fish_cuts"
         private const val FINE_FISH_OFFCUTS = "obj.sailing_fine_fish_offcuts"
 
         private const val KEG_EMPTY = "loc.sailing_keg_empty"
         private const val KEG_PERILDANCE = "loc.sailing_keg_perildance_bitter"
         private const val KEG_TRAWLERS = "loc.sailing_keg_trawlers_trust"
         private const val KEG_HORIZONS = "loc.sailing_keg_horizons_lure"
+        private const val CHUM_CHANCE = 0.20
 
         private val chumActive = HashMap<Player, Boolean>()
-
-        private val PERILDANCE_ID: Int by lazy { KEG_PERILDANCE.asRSCM(RSCMType.LOC) }
-        private val TRAWLERS_ID: Int by lazy { KEG_TRAWLERS.asRSCM(RSCMType.LOC) }
-        private val HORIZONS_ID: Int by lazy { KEG_HORIZONS.asRSCM(RSCMType.LOC) }
-
-        /** +1 cannon max hit while Perildance Bitter is filled on the boat's keg. */
-        public fun cannonMaxHitBonus(boat: Boat): Int =
-            if (boat.entity.deckLocs.any { it.id == PERILDANCE_ID }) 1 else 0
-
-        /** 5% extra fish chance while Trawler's Trust is filled on the boat's keg. */
-        public fun trawlingExtraFishChance(boat: Boat): Double =
-            if (boat.entity.deckLocs.any { it.id == TRAWLERS_ID }) 0.05 else 0.0
-
-        /** +2.5% Sailing XP multiplier while Horizon's Lure is filled on the boat's keg. */
-        public fun sailingXpMultiplier(boat: Boat?): Double =
-            if (boat != null && boat.entity.deckLocs.any { it.id == HORIZONS_ID }) 1.025 else 1.0
 
         /**
          * If [player] has chum active and [boat]'s cargo hold has compatible offcuts, consumes 1
          * offcut and rolls the 20% chance for an extra trawled fish.
          */
-        public fun rollChumExtraFish(player: Player, boat: Boat): Boolean {
+        public fun rollChumExtraFish(player: Player, boat: Boat, random: GameRandom): Boolean {
             val advanced = chumActive[player] ?: return false
             val hold = CargoHold.inventory(boat.owner, boat.slot)
             val offcut =
@@ -304,7 +293,7 @@ constructor(
             val slot = hold.indices.firstOrNull { hold[it]?.id == offcutId } ?: return false
             val existing = hold[slot] ?: return false
             hold[slot] = if (existing.count > 1) existing.copy(count = existing.count - 1) else null
-            return Random.nextDouble() < 0.20
+            return random.randomDouble() < CHUM_CHANCE
         }
 
         private val KEG_FILL_MAP: Map<String, String> =

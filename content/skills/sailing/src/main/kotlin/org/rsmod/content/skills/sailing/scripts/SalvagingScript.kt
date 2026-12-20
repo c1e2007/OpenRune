@@ -8,7 +8,6 @@ import dtx.core.ArgMap
 import dtx.core.RollResult
 import dtx.core.flatten
 import jakarta.inject.Inject
-import kotlin.random.Random
 import org.rsmod.api.droptable.DropRollItem
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.output.soundSynth
@@ -28,6 +27,7 @@ import org.rsmod.content.skills.sailing.Boat
 import org.rsmod.content.skills.sailing.BoatDeck
 import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.DeckTile
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.charting.Charting
 import org.rsmod.content.skills.sailing.salvage.ClueTier
@@ -45,6 +45,7 @@ import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+import kotlin.random.Random
 
 /**
  * Shipwreck salvaging: a boat's salvaging hook (Deploy) reels salvage in from a raised wreck within
@@ -250,7 +251,7 @@ constructor(
                 }
                 invAdd(inv, type.salvage)
                 spam(REELED)
-                statAdvance(SAILING, type.xp)
+                statAdvance(SAILING, KegBonuses.sailingXp(player, type.xp))
                 session.full = inv.isFull()
             }
         }
@@ -348,7 +349,7 @@ constructor(
         }
         val line = findLine(salvageName, find)
         if (find?.collectionLog == true) mes(line) else spam(line)
-        statAdvance(SAILING, type.xp)
+        statAdvance(SAILING, KegBonuses.sailingXp(player, type.xp))
         if (clue != null && !clue.preRoll) {
             rollClue(clue)
         }

@@ -23,6 +23,7 @@ import org.rsmod.content.skills.sailing.BoatMovement
 import org.rsmod.content.skills.sailing.BoatPart
 import org.rsmod.content.skills.sailing.BoatParts
 import org.rsmod.content.skills.sailing.BoatType
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.WindCatcher
 import org.rsmod.game.entity.Player
@@ -248,7 +249,7 @@ class TrimScript @Inject constructor(private val boats: SailingBoats) : PluginSc
             SOUNDS_TRIM.forEach { player.soundSynth(it) }
             // Only the owner's own boat pays: its sails' tier.
             if (boat.owner === player) {
-                player.statAdvance(SAILING, trimXp(player, boat))
+                player.statAdvance(SAILING, KegBonuses.sailingXp(player, trimXp(player, boat)))
             }
             return true
         }
@@ -269,7 +270,7 @@ class TrimScript @Inject constructor(private val boats: SailingBoats) : PluginSc
             BoatDeck.animateSails(boat, state, state)
             BoatDeck.spotanim(boat, BoatDeck.gustSpotanim(boat.type)) { BoatDeck.isSailCloth(boat, it) }
             SOUNDS_STORE.forEach { player.soundSynth(it) }
-            player.statAdvance(SAILING, trimXp(player, boat) * WindCatcher.STORED_TRIM_XP)
+            player.statAdvance(SAILING, KegBonuses.sailingXp(player, trimXp(player, boat) * WindCatcher.STORED_TRIM_XP))
         }
 
         /**

@@ -9,6 +9,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.table.sailing.SailingChartingCoreRow
 import org.rsmod.api.table.sailing.SailingSeaRow
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
 
@@ -185,7 +186,7 @@ public object Charting {
         if (isCharted(player, spot)) {
             lines.forEach { mes(it) }
             if (spot.repeatXp && xp > 0) {
-                statAdvance(SAILING, xp.toDouble())
+                statAdvance(SAILING, KegBonuses.sailingXp(player, xp.toDouble()))
             }
             return false
         }
@@ -252,7 +253,7 @@ public object Charting {
         }
         soundSynth(SOUND_CHARTED)
         if (xp + bonus > 0) {
-            statAdvance(SAILING, (xp + bonus).toDouble())
+            statAdvance(SAILING, KegBonuses.sailingXp(player, (xp + bonus).toDouble()))
         }
         return true
     }
@@ -313,7 +314,7 @@ public object Charting {
             "You are awarded <col=0090bc>${"%,d".format(claim.xp)}</col> Sailing XP for sharing charting " +
                 "information from the entire ocean!"
         )
-        statAdvance(SAILING, claim.xp.toDouble())
+        statAdvance(SAILING, KegBonuses.sailingXp(player, claim.xp.toDouble()))
     }
 
     /* Loading */

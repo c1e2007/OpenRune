@@ -6,16 +6,13 @@ import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.random.Random
 import net.rsprot.protocol.game.outgoing.misc.client.HintArrow
 import org.rsmod.api.invtx.invAdd
 import org.rsmod.api.player.cinematic.Cinematic
+import org.rsmod.api.player.midiSong
 import org.rsmod.api.player.music.MusicPlayer
 import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.output.mes
-import org.rsmod.api.player.midiSong
 import org.rsmod.api.player.output.projAnimSpecific
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.output.soundSynth
@@ -33,6 +30,7 @@ import org.rsmod.content.skills.sailing.BoatDeck
 import org.rsmod.content.skills.sailing.BoatMotion
 import org.rsmod.content.skills.sailing.BoatMoveMode
 import org.rsmod.content.skills.sailing.BoatPlacement
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.WindCatcher
 import org.rsmod.content.skills.sailing.scripts.SailingScript
@@ -45,6 +43,9 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.proj.ProjAnim
 import org.rsmod.game.worldentity.DeckLoc
 import org.rsmod.map.CoordGrid
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.random.Random
 
 /** A Barracuda Trial in progress: its course, rank and clock, and the trial's own state. */
 public class TrialRun(
@@ -378,7 +379,7 @@ constructor(
         player.setVarbit(objectiveVarbit(k), 0)
         throwTo(player, PROJ_CRATE, crate, rootOf(run))
         player.soundSynth(SOUND_CRATE)
-        player.statAdvance(SAILING, run.course.crateXp)
+        player.statAdvance(SAILING, KegBonuses.sailingXp(player, run.course.crateXp))
         val coupon = run.course.coupon
         if (coupon != null && random.nextDouble() < run.course.couponChance) {
             val name = ServerCacheManager.getItem(coupon.asRSCM(RSCMType.OBJ))?.name ?: "Sawmill coupon"
@@ -519,7 +520,7 @@ constructor(
         }
         player.midiSong(MIDI)
         fade(player, out = false)
-        player.statAdvance(SAILING, xp)
+        player.statAdvance(SAILING, KegBonuses.sailingXp(player, xp))
         later(player, 1) {
             if (runs[player] == null) {
                 player.setVarbit(SailingScript.MOVE_MODE, BoatMoveMode.Stopped.varValue)

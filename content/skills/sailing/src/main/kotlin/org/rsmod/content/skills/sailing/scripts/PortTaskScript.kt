@@ -7,9 +7,6 @@ import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import dev.openrune.types.aconverted.interf.IfSubType
 import jakarta.inject.Inject
-import java.time.LocalDate
-import java.time.ZoneOffset
-import kotlin.random.Random
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.input.ResumePCountDialogInput
 import org.rsmod.api.player.output.mes
@@ -33,6 +30,7 @@ import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.BoatType
 import org.rsmod.content.skills.sailing.CargoHold
+import org.rsmod.content.skills.sailing.KegBonuses
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.SailingPort
 import org.rsmod.content.skills.sailing.charting.Charting
@@ -52,6 +50,9 @@ import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.random.Random
 
 /**
  * Port tasks' courier work (OSRS Wiki, Courier tasks; live captures). A port's notice board offers
@@ -356,7 +357,7 @@ constructor(
      */
     private suspend fun ProtectedAccess.complete(index: Int, task: PortTask) {
         PortTasks.setSlot(player, index, null)
-        statAdvance(SAILING, task.xp.toDouble())
+        statAdvance(SAILING, KegBonuses.sailingXp(player, task.xp.toDouble()))
         if (!task.noReward) {
             give(PortTaskRewards.bagFor(task, Random))
             if (Random.nextInt(SHARK_PAINT_CHANCE) == 0) {
@@ -464,7 +465,7 @@ constructor(
             if (!PortTaskBounties.handIn(player, task.bountyPart, task.bountyAmount)) continue
             PortTasks.setSlot(player, index, null)
             val xp = PortTaskBounties.xp(task)
-            statAdvance(SAILING, xp.toDouble())
+            statAdvance(SAILING, KegBonuses.sailingXp(player, xp.toDouble()))
             if (xp > 0) payCoins(xp)
             if (Random.nextInt(SHARK_PAINT_CHANCE) == 0) {
                 give(SHARK_PAINT)

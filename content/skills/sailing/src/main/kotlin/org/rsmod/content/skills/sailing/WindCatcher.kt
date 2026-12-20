@@ -186,7 +186,7 @@ public object WindCatcher {
         player.mes(RELEASED)
         spotanim(boat, loc, SPOTANIM_RELEASED)
         org.rsmod.content.skills.sailing.scripts.TrimScript.releaseBurst(player, boat)
-        player.statAdvance(SAILING, if (full) kind.fullXp else MOTE_XP)
+        player.statAdvance(SAILING, KegBonuses.sailingXp(player, if (full) kind.fullXp else MOTE_XP))
         return true
     }
 

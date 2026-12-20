@@ -142,8 +142,25 @@ public object BoatFacilities {
                 WindCatcher.capMotes(player, slot, after.capacity)
             }
         }
+        // A keg built, moved or taken down starts empty.
+        if (before != facility) {
+            player.setVarbit(extraVar(slot, hotspot), 0)
+        }
         player.setVarbit(hotspotVar(slot, hotspot), position)
         player.setVarbit(VARBIT_BOAT_FACILITIES_UNALTERED.getValue("$slot"), 0)
+    }
+
+    /**
+     * Keeps what a keg on the deck tile ([x], [z]) is filled with: [loc] is the keg's loc as it now
+     * stands, one of the keg facility's locs, whose first is the empty keg. It goes in the
+     * hotspot's `extra_data` varbit as that loc's place in the list.
+     */
+    public fun setKegContents(player: Player, slot: Int, type: BoatType, x: Int, z: Int, loc: Int) {
+        val hotspot = hotspotAt(type, DeckTile(x, z)) ?: return
+        val facility = builtAt(player, slot, type, hotspot.id) ?: return
+        val index = facility.locs.indexOf(loc)
+        if (index < 0) return
+        player.setVarbit(extraVar(slot, hotspot.id), index)
     }
 
     /** Gives a newly bought boat its type's facilities. */
@@ -158,6 +175,7 @@ public object BoatFacilities {
     public fun clear(player: Player, slot: Int, type: BoatType) {
         for (hotspot in hotspots(type)) {
             player.setVarbit(hotspotVar(slot, hotspot.id), 0)
+            player.setVarbit(extraVar(slot, hotspot.id), 0)
         }
     }
 
@@ -199,7 +217,8 @@ public object BoatFacilities {
                 interactive = true,
             )
         }
-        val built = checkNotNull(ServerCacheManager.getObject(facility.loc)).internalName
+        val filled = facility.locs.getOrNull(player.varbit(extraVar(slot, hotspot))) ?: facility.loc
+        val built = checkNotNull(ServerCacheManager.getObject(filled)).internalName
         // At sea a boat left at anchor shows its anchor lowered.
         val anchor = BoatAnchor.kindOf(built)
         // And a wind catcher left switched on shows it on.
@@ -236,6 +255,8 @@ public object BoatFacilities {
         facility.questRow?.let { RSCM.getReverseMapping(RSCMType.DBROW, it).removePrefix("dbrow.") }
 
     private fun hotspotVar(slot: Int, hotspot: Int): String = VARBIT_BOAT_HOTSPOT.getValue("$slot|$hotspot")
+
+    private fun extraVar(slot: Int, hotspot: Int): String = VARBIT_BOAT_HOTSPOT_EXTRA.getValue("$slot|$hotspot")
 
     private fun read(row: DbHelper): Facility {
         fun values(column: String): List<Any> =
@@ -361,6 +382,75 @@ private val VARBIT_BOAT_HOTSPOT: Map<String, String> =
         "5|10" to "varbit.sailing_boat_5_hotspot_10",
         "5|11" to "varbit.sailing_boat_5_hotspot_11",
         "5|12" to "varbit.sailing_boat_5_hotspot_12",
+    )
+
+private val VARBIT_BOAT_HOTSPOT_EXTRA: Map<String, String> =
+    mapOf(
+        "1|0" to "varbit.sailing_boat_1_hotspot_0_extra_data",
+        "1|1" to "varbit.sailing_boat_1_hotspot_1_extra_data",
+        "1|2" to "varbit.sailing_boat_1_hotspot_2_extra_data",
+        "1|3" to "varbit.sailing_boat_1_hotspot_3_extra_data",
+        "1|4" to "varbit.sailing_boat_1_hotspot_4_extra_data",
+        "1|5" to "varbit.sailing_boat_1_hotspot_5_extra_data",
+        "1|6" to "varbit.sailing_boat_1_hotspot_6_extra_data",
+        "1|7" to "varbit.sailing_boat_1_hotspot_7_extra_data",
+        "1|8" to "varbit.sailing_boat_1_hotspot_8_extra_data",
+        "1|9" to "varbit.sailing_boat_1_hotspot_9_extra_data",
+        "2|0" to "varbit.sailing_boat_2_hotspot_0_extra_data",
+        "2|1" to "varbit.sailing_boat_2_hotspot_1_extra_data",
+        "2|2" to "varbit.sailing_boat_2_hotspot_2_extra_data",
+        "2|3" to "varbit.sailing_boat_2_hotspot_3_extra_data",
+        "2|4" to "varbit.sailing_boat_2_hotspot_4_extra_data",
+        "2|5" to "varbit.sailing_boat_2_hotspot_5_extra_data",
+        "2|6" to "varbit.sailing_boat_2_hotspot_6_extra_data",
+        "2|7" to "varbit.sailing_boat_2_hotspot_7_extra_data",
+        "2|8" to "varbit.sailing_boat_2_hotspot_8_extra_data",
+        "2|9" to "varbit.sailing_boat_2_hotspot_9_extra_data",
+        "3|0" to "varbit.sailing_boat_3_hotspot_0_extra_data",
+        "3|1" to "varbit.sailing_boat_3_hotspot_1_extra_data",
+        "3|2" to "varbit.sailing_boat_3_hotspot_2_extra_data",
+        "3|3" to "varbit.sailing_boat_3_hotspot_3_extra_data",
+        "3|4" to "varbit.sailing_boat_3_hotspot_4_extra_data",
+        "3|5" to "varbit.sailing_boat_3_hotspot_5_extra_data",
+        "3|6" to "varbit.sailing_boat_3_hotspot_6_extra_data",
+        "3|7" to "varbit.sailing_boat_3_hotspot_7_extra_data",
+        "3|8" to "varbit.sailing_boat_3_hotspot_8_extra_data",
+        "3|9" to "varbit.sailing_boat_3_hotspot_9_extra_data",
+        "4|0" to "varbit.sailing_boat_4_hotspot_0_extra_data",
+        "4|1" to "varbit.sailing_boat_4_hotspot_1_extra_data",
+        "4|2" to "varbit.sailing_boat_4_hotspot_2_extra_data",
+        "4|3" to "varbit.sailing_boat_4_hotspot_3_extra_data",
+        "4|4" to "varbit.sailing_boat_4_hotspot_4_extra_data",
+        "4|5" to "varbit.sailing_boat_4_hotspot_5_extra_data",
+        "4|6" to "varbit.sailing_boat_4_hotspot_6_extra_data",
+        "4|7" to "varbit.sailing_boat_4_hotspot_7_extra_data",
+        "4|8" to "varbit.sailing_boat_4_hotspot_8_extra_data",
+        "4|9" to "varbit.sailing_boat_4_hotspot_9_extra_data",
+        "5|0" to "varbit.sailing_boat_5_hotspot_0_extra_data",
+        "5|1" to "varbit.sailing_boat_5_hotspot_1_extra_data",
+        "5|2" to "varbit.sailing_boat_5_hotspot_2_extra_data",
+        "5|3" to "varbit.sailing_boat_5_hotspot_3_extra_data",
+        "5|4" to "varbit.sailing_boat_5_hotspot_4_extra_data",
+        "5|5" to "varbit.sailing_boat_5_hotspot_5_extra_data",
+        "5|6" to "varbit.sailing_boat_5_hotspot_6_extra_data",
+        "5|7" to "varbit.sailing_boat_5_hotspot_7_extra_data",
+        "5|8" to "varbit.sailing_boat_5_hotspot_8_extra_data",
+        "5|9" to "varbit.sailing_boat_5_hotspot_9_extra_data",
+        "1|10" to "varbit.sailing_boat_1_hotspot_10_extra_data",
+        "1|11" to "varbit.sailing_boat_1_hotspot_11_extra_data",
+        "1|12" to "varbit.sailing_boat_1_hotspot_12_extra_data",
+        "2|10" to "varbit.sailing_boat_2_hotspot_10_extra_data",
+        "2|11" to "varbit.sailing_boat_2_hotspot_11_extra_data",
+        "2|12" to "varbit.sailing_boat_2_hotspot_12_extra_data",
+        "3|10" to "varbit.sailing_boat_3_hotspot_10_extra_data",
+        "3|11" to "varbit.sailing_boat_3_hotspot_11_extra_data",
+        "3|12" to "varbit.sailing_boat_3_hotspot_12_extra_data",
+        "4|10" to "varbit.sailing_boat_4_hotspot_10_extra_data",
+        "4|11" to "varbit.sailing_boat_4_hotspot_11_extra_data",
+        "4|12" to "varbit.sailing_boat_4_hotspot_12_extra_data",
+        "5|10" to "varbit.sailing_boat_5_hotspot_10_extra_data",
+        "5|11" to "varbit.sailing_boat_5_hotspot_11_extra_data",
+        "5|12" to "varbit.sailing_boat_5_hotspot_12_extra_data",
     )
 
 private val FACILITY_DBCOLS: Map<String, String> =
