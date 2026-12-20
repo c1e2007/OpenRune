@@ -470,7 +470,8 @@ constructor(
         if (random.randomDouble() >= chance) return 0
         // Wiki: the veiled kraken's flat armour comes off every hit.
         val armour = creatureOf(npc)?.armour ?: 0
-        return max(0, random.of(0, maxHit(player, gunner.stats, ball)) - armour)
+        val kegBonus = org.rsmod.content.skills.sailing.scripts.BoatFacilitiesScript.cannonMaxHitBonus(gunner.boat)
+        return max(0, random.of(0, maxHit(player, gunner.stats, ball) + kegBonus) - armour)
     }
 
     /* Creatures against boats */

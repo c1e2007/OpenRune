@@ -200,7 +200,8 @@ constructor(
             mes(if (right) Trawling.RIGHT_DEPTH else Trawling.WRONG_DEPTH)
         }
         val tier = session.net.tier
-        statAdvance(SAILING, if (right) tier.rollXp else tier.rollXp / 2)
+        val rollXp = (if (right) tier.rollXp else tier.rollXp / 2) * BoatFacilitiesScript.sailingXpMultiplier(session.boat)
+        statAdvance(SAILING, rollXp)
         if (random.of(CHART_ROLL) >= kind.chance(level)) {
             return
         }
@@ -208,6 +209,12 @@ constructor(
         var count = random.of(1, tier.maxFish)
         if (!right) {
             count = count / 2 + if (count % 2 == 1 && random.randomBoolean()) 1 else 0
+        }
+        if (BoatFacilitiesScript.rollChumExtraFish(player, session.boat)) {
+            count += 1
+        }
+        if (kotlin.random.Random.nextDouble() < BoatFacilitiesScript.trawlingExtraFishChance(session.boat)) {
+            count += 1
         }
         val caught = session.nets.add(fish.obj, count)
         if (caught > 0) {

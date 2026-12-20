@@ -54,18 +54,14 @@ constructor(
             return
         }
         val sailingLevel = stat(SAILING)
-        if (sailingLevel < SUMMON_SAILING_LEVEL) {
-            mes("You need a Sailing level of $SUMMON_SAILING_LEVEL to cast Summon Boat.")
-            return
-        }
         val eligible = PlayerBoats.all(player).filter { !it.isLost && hasFocus(player, it, greaterOnly = false) }
         if (eligible.isEmpty()) {
             mes("You don't have a boat with a Teleport Focus built on it.")
             return
         }
-        val port = nearestPort(player, sailingLevel)
+        val port = dockAtPlayer(player, sailingLevel)
         if (port == null) {
-            mes("There is no nearby port you can summon your boat to.")
+            mes("You must be standing at a port or mooring point you have the Sailing level to use.")
             return
         }
         val chosen = chooseBoat(eligible) ?: return
@@ -144,9 +140,13 @@ constructor(
         }
     }
 
-    private fun nearestPort(player: Player, sailingLevel: Int): SailingPort? =
+    private fun dockAtPlayer(player: Player, sailingLevel: Int): SailingPort? =
         SailingPorts.all
-            .filter { sailingLevel >= it.level }
+            .filter {
+                sailingLevel >= it.level &&
+                    (it.landing.chebyshevDistance(player.coords) <= SUMMON_DOCK_RANGE ||
+                        it.gangplank.chebyshevDistance(player.coords) <= SUMMON_DOCK_RANGE)
+            }
             .minByOrNull { it.landing.chebyshevDistance(player.coords) }
 
     private companion object {
@@ -154,7 +154,7 @@ constructor(
         private const val TELEPORT_TO_BOAT_OBJ = "obj.67_teleport_me_to_boat"
         private const val SAILING = "stat.sailing"
         private const val MAGIC = "stat.magic"
-        private const val SUMMON_SAILING_LEVEL = 55
+        private const val SUMMON_DOCK_RANGE = 15
         private const val SUMMON_XP = 66.0
         private const val TELEPORT_XP = 77.0
         private const val CAST_DELAY = 3

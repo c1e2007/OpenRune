@@ -3,24 +3,31 @@ package org.rsmod.content.skills.sailing.scripts
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
+import kotlin.math.abs
+import kotlin.random.Random
 import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.stat.statAdvance
 import org.rsmod.api.script.onOpLoc1
+import org.rsmod.api.script.onOpLoc2
+import org.rsmod.api.script.onOpLoc3
 import org.rsmod.api.script.onOpLocU
 import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.api.stats.xpmod.XpModifiers
+import org.rsmod.content.quest.manager.QuestRequirements
 import org.rsmod.content.skills.sailing.Boat
+import org.rsmod.content.skills.sailing.CargoHold
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.WindCatcher
+import org.rsmod.content.skills.sailing.trawling.ShoalKind
 import org.rsmod.content.skills.sailing.trawling.Shoals
+import org.rsmod.content.skills.sailing.trawling.Trawling
 import org.rsmod.game.MapClock
 import org.rsmod.game.entity.Player
 import org.rsmod.game.loc.BoundLocInfo
 import org.rsmod.map.CoordGrid
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
-import kotlin.math.abs
 
 public class BoatFacilitiesScript
 @Inject
@@ -31,17 +38,18 @@ constructor(
     private val xpMods: XpModifiers,
 ) : PluginScript() {
     private val extractorLastHarvest = HashMap<Player, Int>()
-    private val chumActive = HashSet<Player>()
 
     override fun ScriptContext.startup() {
         onOpLoc1(KEG_EMPTY) {
-            mes("The keg is empty. Use 25 of an unlocked Sea Charting drink on it to fill it.")
+            mes("The keg is empty. Use 25 of an ale (noted or unnoted) on it to fill it.")
         }
         for ((drinkObj, kegLoc) in KEG_FILL_MAP) {
             onOpLocU(KEG_EMPTY, drinkObj) { fillKeg(it.loc, drinkObj, kegLoc) }
         }
         for ((loc, drink) in KEGS) {
-            onOpLoc1(loc) { drinkFromKeg(drink) }
+            onOpLoc1(loc) { checkKeg(drink) }
+            onOpLoc2(loc) { emptyKeg(it.loc, drink) }
+            onOpLoc3(loc) { emptyKeg(it.loc, drink) }
         }
 
         for (loc in EXTRACTOR_LOCS) {
@@ -49,11 +57,17 @@ constructor(
         }
 
         for (loc in CHUM_STATION_LOCS) {
-            onOpLoc1(loc) { toggleChum(loc) }
+            val advanced = "advanced" in loc || "spreader" in loc
+            onOpLoc1(loc) { toggleChum(loc, advanced) }
+            for (fish in Trawling.KINDS.flatMap { it.fish }.map { it.first }.distinctBy { it.obj }) {
+                onOpLocU(loc, fish.obj) { cutFishToOffcuts(fish.obj, advanced) }
+            }
         }
 
-        onOpLoc1(FATHOM_STONE) { surveyShoal(pearl = false) }
-        onOpLoc1(FATHOM_PEARL) { surveyShoal(pearl = true) }
+        onOpLoc1(FATHOM_STONE) { surveyShoal(pearl = false, filter = null) }
+        onOpLoc2(FATHOM_STONE) { locateShoalMenu(pearl = false) }
+        onOpLoc1(FATHOM_PEARL) { surveyShoal(pearl = true, filter = null) }
+        onOpLoc2(FATHOM_PEARL) { locateShoalMenu(pearl = true) }
 
         onPlayerLogout {
             extractorLastHarvest.remove(player)
@@ -79,15 +93,29 @@ constructor(
         }
         val drink = KEGS[kegLoc]
         anim(HARVEST_SEQ)
-        mes("You fill the keg with ${drink?.name ?: "ale"}.")
+        mes("You fill the keg with ${drink?.name ?: "ale"}. ${drink?.buffNote ?: ""}")
     }
 
-    private fun ProtectedAccess.drinkFromKeg(drink: KegDrink) {
-        anim(DRINK_SEQ)
-        if (drink.sailingBoost > 0) {
-            statAdd(SAILING, constant = drink.sailingBoost, percent = 0)
+    private fun ProtectedAccess.checkKeg(drink: KegDrink) {
+        mes("The keg is filled with ${drink.name}. ${drink.buffNote}")
+    }
+
+    private suspend fun ProtectedAccess.emptyKeg(loc: BoundLocInfo, drink: KegDrink) {
+        val boat = boats.boatAboard(player) ?: return
+        var confirm = false
+        startDialogue {
+            confirm =
+                choice2("Yes, empty the keg.", true, "No, keep it.", false, title = "Empty ${drink.name} from the keg?")
         }
-        mes("You take a drink of ${drink.name} from the keg. ${drink.buffNote}")
+        if (!confirm) return
+        val localX = loc.coords.x - boat.deckBase.x
+        val localZ = loc.coords.z - boat.deckBase.z
+        val emptyId = KEG_EMPTY.asRSCM(RSCMType.LOC)
+        val existing = boat.entity.deckLocs.firstOrNull { it.x == localX && it.z == localZ && it.id == loc.id }
+        if (existing != null) {
+            boat.entity.setDeckLoc(existing.copy(id = emptyId))
+        }
+        mes("You empty the ${drink.name} out of the keg.")
     }
 
     private fun ProtectedAccess.harvestCrystalExtractor() {
@@ -101,9 +129,11 @@ constructor(
         }
         extractorLastHarvest[player] = now
         anim(HARVEST_SEQ)
-        player.statAdvance(SAILING, EXTRACTOR_XP * xpMods.get(player, SAILING))
-        if (!inv.isFull()) {
+        val xp = EXTRACTOR_XP * xpMods.get(player, SAILING) * sailingXpMultiplier(boat)
+        player.statAdvance(SAILING, xp)
+        if (QuestRequirements.hasCompleted(player, QUEST_SOTE) && Random.nextInt(SHARD_DENOMINATOR) == 0 && !inv.isFull()) {
             invAdd(inv, CRYSTAL_SHARD, 1)
+            mes("You also find a crystal shard!")
         }
         val stored = WindCatcher.addCrystalMote(player, boat)
         if (stored) {
@@ -113,33 +143,71 @@ constructor(
         }
     }
 
-    private fun ProtectedAccess.toggleChum(loc: String) {
-        val rate =
-            when {
-                "spreader" in loc -> 4
-                "advanced" in loc -> 3
-                else -> 2
-            }
-        if (chumActive.remove(player)) {
-            mes("You stop spreading chum.")
-        } else {
-            if (invTotal(inv, FINE_FISH_OFFCUTS) < 1) {
-                mes("You need fine fish offcuts in your inventory to spread chum.")
-                return
-            }
-            invDel(inv, FINE_FISH_OFFCUTS, 1)
-            chumActive.add(player)
-            anim(HARVEST_SEQ)
-            mes("You throw fine fish offcuts overboard and begin spreading chum ($rate fish/tick trawling rate).")
+    private fun ProtectedAccess.toggleChum(loc: String, advanced: Boolean) {
+        val boat = boats.boatAboard(player) ?: return
+        if (stat(FISHING) < CHUM_FISHING_LEVEL) {
+            mes("You need a Fishing level of $CHUM_FISHING_LEVEL to operate a chum station.")
+            return
         }
+        if (chumActive.remove(player) != null) {
+            mes("You stop spreading chum.")
+            return
+        }
+        val hold = CargoHold.inventory(boat.owner, boat.slot)
+        val hasOffcuts =
+            hold.count(FISH_OFFCUTS) > 0 || (advanced && hold.count(FINE_FISH_OFFCUTS) > 0)
+        if (!hasOffcuts) {
+            val kind = if (advanced) "fish offcuts or fine fish offcuts" else "fish offcuts"
+            mes("You need $kind in your boat's cargo hold to spread chum.")
+            return
+        }
+        chumActive[player] = advanced
+        anim(HARVEST_SEQ)
+        mes("You begin spreading chum from the cargo hold (20% chance of an extra fish while trawling).")
     }
 
-    private fun ProtectedAccess.surveyShoal(pearl: Boolean) {
+    private fun ProtectedAccess.cutFishToOffcuts(fishObj: String, advanced: Boolean) {
+        if (stat(FISHING) < CHUM_FISHING_LEVEL) {
+            mes("You need a Fishing level of $CHUM_FISHING_LEVEL to cut fish at a chum station.")
+            return
+        }
+        if (invTotal(inv, fishObj) < 1) return
+        invDel(inv, fishObj, 1)
+        val out = if (advanced) FINE_FISH_OFFCUTS else FISH_OFFCUTS
+        invAdd(inv, out, 1)
+        anim(HARVEST_SEQ)
+        mes("You cut the fish into ${if (advanced) "fine fish offcuts" else "fish offcuts"}.")
+    }
+
+    private suspend fun ProtectedAccess.locateShoalMenu(pearl: Boolean) {
+        val kinds = Trawling.KINDS
+        var picked: ShoalKind? = null
+        startDialogue {
+            picked =
+                choice5(
+                    kinds[0].key.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    kinds[0],
+                    kinds[1].key.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    kinds[1],
+                    kinds[2].key.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    kinds[2],
+                    kinds[3].key.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    kinds[3],
+                    "Nearest shoal (any)",
+                    null,
+                    title = "Which shoal would you like to locate?",
+                )
+        }
+        surveyShoal(pearl = pearl, filter = picked)
+    }
+
+    private fun ProtectedAccess.surveyShoal(pearl: Boolean, filter: ShoalKind?) {
         val boat = boats.boatAboard(player) ?: return
         val here = CoordGrid(boat.motion.tileX, boat.motion.tileZ, 0)
-        val nearest = shoals.all.minByOrNull { it.distanceTo(here) }
+        val candidates = if (filter != null) shoals.all.filter { it.route.kind == filter } else shoals.all
+        val nearest = candidates.minByOrNull { it.distanceTo(here) }
         if (nearest == null) {
-            mes("You sense no active fish shoals in these waters.")
+            mes("You sense no active fish shoals of that kind in these waters.")
             return
         }
         val target = nearest.npc?.coords ?: nearest.loc?.coords ?: nearest.route.stops.first()
@@ -152,9 +220,9 @@ constructor(
             } else {
                 MiscOutput.hintArrowTile(player, target, 0)
             }
-            mes("The fathom pearl pulses: a shoal lies $direction, roughly $distance tiles away.")
+            mes("The fathom pearl pulses: a ${nearest.route.kind.key.replace('_', ' ')} shoal lies $direction, roughly $distance tiles away.")
         } else {
-            mes("The fathom stone points $direction toward a nearby fish shoal.")
+            mes("The fathom stone points $direction toward a nearby ${nearest.route.kind.key.replace('_', ' ')} shoal.")
         }
     }
 
@@ -177,37 +245,93 @@ constructor(
         return "$ns$ew"
     }
 
-    private data class KegDrink(val name: String, val sailingBoost: Int, val buffNote: String)
+    private data class KegDrink(val name: String, val buffNote: String)
 
-    private companion object {
+    public companion object {
         private const val SAILING = "stat.sailing"
-        private const val DRINK_SEQ = "seq.human_eat"
+        private const val FISHING = "stat.fishing"
+        private const val QUEST_SOTE = "quest_sote"
         private const val HARVEST_SEQ = "seq.human_pickuptable"
-        private const val EXTRACTOR_CYCLE_TICKS = 100
-        private const val EXTRACTOR_XP = 600.0
+        private const val EXTRACTOR_CYCLE_TICKS = 109
+        private const val EXTRACTOR_XP = 250.0
+        private const val SHARD_DENOMINATOR = 6
         private const val KEG_FILL_COUNT = 25
+        private const val CHUM_FISHING_LEVEL = 64
         private const val CRYSTAL_SHARD = "obj.prif_crystal_shard"
+        private const val FISH_OFFCUTS = "obj.sailing_fish_offcuts"
         private const val FINE_FISH_OFFCUTS = "obj.sailing_fine_fish_offcuts"
 
         private const val KEG_EMPTY = "loc.sailing_keg_empty"
+        private const val KEG_PERILDANCE = "loc.sailing_keg_perildance_bitter"
+        private const val KEG_TRAWLERS = "loc.sailing_keg_trawlers_trust"
+        private const val KEG_HORIZONS = "loc.sailing_keg_horizons_lure"
+
+        private val chumActive = HashMap<Player, Boolean>()
+
+        private val PERILDANCE_ID: Int by lazy { KEG_PERILDANCE.asRSCM(RSCMType.LOC) }
+        private val TRAWLERS_ID: Int by lazy { KEG_TRAWLERS.asRSCM(RSCMType.LOC) }
+        private val HORIZONS_ID: Int by lazy { KEG_HORIZONS.asRSCM(RSCMType.LOC) }
+
+        /** +1 cannon max hit while Perildance Bitter is filled on the boat's keg. */
+        public fun cannonMaxHitBonus(boat: Boat): Int =
+            if (boat.entity.deckLocs.any { it.id == PERILDANCE_ID }) 1 else 0
+
+        /** 5% extra fish chance while Trawler's Trust is filled on the boat's keg. */
+        public fun trawlingExtraFishChance(boat: Boat): Double =
+            if (boat.entity.deckLocs.any { it.id == TRAWLERS_ID }) 0.05 else 0.0
+
+        /** +2.5% Sailing XP multiplier while Horizon's Lure is filled on the boat's keg. */
+        public fun sailingXpMultiplier(boat: Boat?): Double =
+            if (boat != null && boat.entity.deckLocs.any { it.id == HORIZONS_ID }) 1.025 else 1.0
+
+        /**
+         * If [player] has chum active and [boat]'s cargo hold has compatible offcuts, consumes 1
+         * offcut and rolls the 20% chance for an extra trawled fish.
+         */
+        public fun rollChumExtraFish(player: Player, boat: Boat): Boolean {
+            val advanced = chumActive[player] ?: return false
+            val hold = CargoHold.inventory(boat.owner, boat.slot)
+            val offcut =
+                when {
+                    advanced && hold.count(FINE_FISH_OFFCUTS) > 0 -> FINE_FISH_OFFCUTS
+                    hold.count(FISH_OFFCUTS) > 0 -> FISH_OFFCUTS
+                    else -> {
+                        chumActive.remove(player)
+                        return false
+                    }
+                }
+            val offcutId = offcut.asRSCM(RSCMType.OBJ)
+            val slot = hold.indices.firstOrNull { hold[it]?.id == offcutId } ?: return false
+            val existing = hold[slot] ?: return false
+            hold[slot] = if (existing.count > 1) existing.copy(count = existing.count - 1) else null
+            return Random.nextDouble() < 0.20
+        }
+
         private val KEG_FILL_MAP: Map<String, String> =
             mapOf(
                 "obj.grog" to "loc.sailing_keg_grog",
+                "obj.cert_grog" to "loc.sailing_keg_grog",
                 "obj.cider" to "loc.sailing_keg_cider",
+                "obj.cert_cider" to "loc.sailing_keg_cider",
                 "obj.kraken_ink_stout" to "loc.sailing_keg_kraken_ink_stout",
-                "obj.perildance_bitter" to "loc.sailing_keg_perildance_bitter",
-                "obj.trawlers_trust" to "loc.sailing_keg_trawlers_trust",
-                "obj.horizons_lure" to "loc.sailing_keg_horizons_lure",
+                "obj.cert_kraken_ink_stout" to "loc.sailing_keg_kraken_ink_stout",
+                "obj.perildance_bitter" to KEG_PERILDANCE,
+                "obj.cert_perildance_bitter" to KEG_PERILDANCE,
+                "obj.trawlers_trust" to KEG_TRAWLERS,
+                "obj.cert_trawlers_trust" to KEG_TRAWLERS,
+                "obj.horizons_lure" to KEG_HORIZONS,
+                "obj.cert_horizons_lure" to KEG_HORIZONS,
             )
+
         private val KEGS: Map<String, KegDrink> =
             mapOf(
-                "loc.sailing_keg_grog" to KegDrink("Grog", 1, "It warms your crew."),
-                "loc.sailing_keg_cider" to KegDrink("Cider", 1, "It refreshes your crew."),
-                "loc.sailing_keg_whirlpool_surprise" to KegDrink("Whirlpool Surprise", 2, "Your crew feels energized."),
-                "loc.sailing_keg_kraken_ink_stout" to KegDrink("Kraken Ink Stout", 2, "Random sea encounter rate is boosted by 4%."),
-                "loc.sailing_keg_perildance_bitter" to KegDrink("Perildance Bitter", 2, "Your boat's cannons gain +1 max hit."),
-                "loc.sailing_keg_trawlers_trust" to KegDrink("Trawler's Trust", 2, "Deep-sea trawling has a 5% extra fish chance."),
-                "loc.sailing_keg_horizons_lure" to KegDrink("Horizon's Lure", 4, "All Sailing activities on this boat gain +2.5% XP."),
+                "loc.sailing_keg_grog" to KegDrink("Grog", "It warms your crew."),
+                "loc.sailing_keg_cider" to KegDrink("Cider", "It refreshes your crew."),
+                "loc.sailing_keg_whirlpool_surprise" to KegDrink("Whirlpool Surprise", "Your crew feels energized."),
+                "loc.sailing_keg_kraken_ink_stout" to KegDrink("Kraken Ink Stout", "Random sea encounter rate is boosted by 4%."),
+                KEG_PERILDANCE to KegDrink("Perildance Bitter", "Your boat's cannons gain +1 max hit."),
+                KEG_TRAWLERS to KegDrink("Trawler's Trust", "Deep-sea trawling has a 5% extra fish chance."),
+                KEG_HORIZONS to KegDrink("Horizon's Lure", "All Sailing activities on this boat gain +2.5% XP."),
             )
 
         private val EXTRACTOR_LOCS: List<String> =
