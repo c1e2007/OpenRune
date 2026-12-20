@@ -22,6 +22,7 @@ import org.rsmod.content.interfaces.gameframe.script.gameframes
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.plugin.scripts.PluginScript
+import org.rsmod.api.player.events.WorldEntityEvents
 import org.rsmod.plugin.scripts.ScriptContext
 
 private const val MAP_INTERFACE = "interface.worldmap"
@@ -67,7 +68,13 @@ class WorldMapScript @Inject constructor(
                 player.lastMapPosition = coords.packed
             }
         }
-        onWorldMapClick(Rights.ADMINISTRATOR) { telejump(it.coord, TeleportType.Exempt) }
+        onWorldMapClick(Rights.ADMINISTRATOR) {
+            if (player.worldEntity != null) {
+                eventBus.publish(WorldEntityEvents.AdminTeleport(player, it.coord))
+            } else {
+                telejump(it.coord, TeleportType.Exempt)
+            }
+        }
     }
 
     private fun Player.openMap(option: IfButtonOp) {

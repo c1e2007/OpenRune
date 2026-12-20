@@ -34,19 +34,24 @@ constructor(
             return
         }
         val dest = CoordGrid(message.x, message.z, player.level)
-        val worldEntity = player.worldEntity
-        if (worldEntity != null && !worldEntity.containsDeck(dest)) {
-            player.clearMapFlag()
-            eventBus.publish(WorldEntityEvents.RootClick(player, dest))
-            return
-        }
-        player.autoEnableRunOnMove()
         val speed =
             when (message.keyCombination) {
                 1 -> player.ctrlMoveSpeed()
                 2 -> player.modLevelTeleMoveSpeed(developmentMode = realm.config.devMode)
                 else -> null
             }
+        val worldEntity = player.worldEntity
+        if (worldEntity != null && speed == MoveSpeed.Stationary) {
+            player.clearMapFlag()
+            eventBus.publish(WorldEntityEvents.AdminTeleport(player, dest))
+            return
+        }
+        if (worldEntity != null && !worldEntity.containsDeck(dest)) {
+            player.clearMapFlag()
+            eventBus.publish(WorldEntityEvents.RootClick(player, dest))
+            return
+        }
+        player.autoEnableRunOnMove()
         player.clearPendingAction(eventBus)
         player.resetFaceEntity()
         if (speed == MoveSpeed.Stationary) {

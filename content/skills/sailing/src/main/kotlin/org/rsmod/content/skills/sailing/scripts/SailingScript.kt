@@ -98,6 +98,11 @@ constructor(
 
         onEvent<WorldEntityEvents.SetHeading> { steer(player, BoatHeading.packedToAngle(heading)) }
         onEvent<WorldEntityEvents.RootClick> { steerToward(player, coords) }
+        onEvent<WorldEntityEvents.AdminTeleport> {
+            val boat = boats.boatAboard(player) ?: return@onEvent
+            if (boat.inShipyard || boat.owner !== player) return@onEvent
+            boats.teleport(boat, BoatPlacement(coords.x * 128 + 64, coords.z * 128 + 64, 0, boat.motion.angle))
+        }
         onPlayerLogout { abandon(player) }
         onPlayerLogin { relogin(player) }
     }
