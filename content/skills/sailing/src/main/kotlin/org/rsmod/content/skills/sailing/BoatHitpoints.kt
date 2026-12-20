@@ -109,7 +109,21 @@ constructor(
         val before = current(boat)
         val after = (before + amount.coerceAtLeast(0)).coerceAtMost(max(boat))
         store(boat, after)
-        return after - before
+        val repaired = after - before
+        if (repaired > 0) {
+            showHeadbar(boat, after)
+        }
+        return repaired
+    }
+
+    private fun showHeadbar(boat: Boat, left: Int) {
+        val npc = hpNpcs[boat] ?: return
+        val spec = HpNpc.of(boat.type)
+        val slot = boat.owner.slotId
+        val bar = spec.headbar.asRSCM(RSCMType.HEADBAR)
+        val segments = ServerCacheManager.getHealthBar(bar)?.segments ?: spec.width
+        val fill = left * segments / max(boat).coerceAtLeast(1)
+        npc.showHeadbar(Headbar.fromPlayerSource(bar, bar, fill, fill, 0, 0, slot))
     }
 
     private fun showHit(boat: Boat, damage: Int, left: Int) {

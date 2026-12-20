@@ -152,9 +152,8 @@ constructor(
     private fun animateHook(boat: Boat, hook: BoundLocInfo, seq: String) {
         val localX = hook.coords.x - boat.deckBase.x
         val localZ = hook.coords.z - boat.deckBase.z
-        val level = hook.coords.level
         BoatDeck.animate(boat, seq) {
-            it.id == hook.id && it.x == localX && it.z == localZ && it.level == level
+            it.id == hook.id && it.x == localX && it.z == localZ
         }
     }
 
