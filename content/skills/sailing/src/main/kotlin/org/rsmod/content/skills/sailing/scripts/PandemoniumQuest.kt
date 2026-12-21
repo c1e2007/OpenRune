@@ -19,7 +19,6 @@ import org.rsmod.content.quest.manager.rewards
 import org.rsmod.content.skills.sailing.Boat
 import org.rsmod.content.skills.sailing.BoatBoarded
 import org.rsmod.content.skills.sailing.BoatDeck
-import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.BoatLeft
 import org.rsmod.content.skills.sailing.BoatLocSpec
 import org.rsmod.content.skills.sailing.BoatSidepanel
@@ -157,6 +156,7 @@ constructor(
 
     private suspend fun ProtectedAccess.startQuestDialogue(npc: Npc) {
         val name = player.displayName
+        var launch = false
         startDialogue(npc) {
             chatNpcSpecific(
                 "Anne",
@@ -218,6 +218,17 @@ constructor(
             chatPlayer(quiz, "But I didn't accept anything...")
             chatNpcSpecific("Will", WILL_SARIM, happy, "Just let us know when you're ready, and we'll hop aboard!")
             quest.setQuestStage(this@startQuestDialogue, STAGE_READY_TO_BOARD)
+            val ready = choice2("I guess I'm ready...", true, "Give me a moment.", false)
+            if (!ready) {
+                chatPlayer(neutral, "Give me a moment.")
+                return@startDialogue
+            }
+            chatPlayer(quiz, "I guess I'm ready...")
+            chatNpcSpecific("Will", WILL_SARIM, happy, "Then let us away!")
+            launch = true
+        }
+        if (launch) {
+            launchIntroBoat()
         }
     }
 
@@ -240,16 +251,15 @@ constructor(
             return
         }
         val portSarim = SailingPorts.byPortId(PORT_SARIM_ID) ?: return
-        val hookSpot = BoatFacilities.hotspots(BoatType.Skiff).firstOrNull { spot -> spot.allowed.any { it.facesOverSide } }
         val hookSpec =
             listOf(
                 BoatLocSpec(
                     loc = INTRO_SALVAGING_HOOK,
-                    x = hookSpot?.tile?.x ?: 2,
-                    z = hookSpot?.tile?.z ?: 4,
+                    x = 3,
+                    z = 3,
                     level = BoatType.Skiff.deckLevel,
                     shape = 10,
-                    angle = hookSpot?.side ?: 1,
+                    angle = 1,
                     interactive = true,
                 ),
             )
@@ -273,8 +283,8 @@ constructor(
         BoatSidepanel.sendBoarded(this, boat, eventBus)
         eventBus.publish(BoatBoarded(player, boat))
         voyageBoats[player] = boat
-        val willNpc = Npc(WILL_BOAT, boat.deck(DeckTile(2, 5)))
-        val anneNpc = Npc(ANNE_BOAT, boat.deck(DeckTile(2, 3)))
+        val willNpc = Npc(WILL_BOAT, boat.deck(DeckTile(4, 3)))
+        val anneNpc = Npc(ANNE_BOAT, boat.deck(DeckTile(4, 2)))
         willNpc.mode = NpcMode.None
         anneNpc.mode = NpcMode.None
         npcRepo.add(willNpc, Int.MAX_VALUE)
