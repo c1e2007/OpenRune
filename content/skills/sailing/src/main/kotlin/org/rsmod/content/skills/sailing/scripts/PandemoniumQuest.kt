@@ -2,6 +2,7 @@ package org.rsmod.content.skills.sailing.scripts
 
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.NpcMode
 import jakarta.inject.Inject
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.output.MiscOutput
@@ -18,6 +19,7 @@ import org.rsmod.content.quest.manager.rewards
 import org.rsmod.content.skills.sailing.Boat
 import org.rsmod.content.skills.sailing.BoatBoarded
 import org.rsmod.content.skills.sailing.BoatDeck
+import org.rsmod.content.skills.sailing.BoatFacilities
 import org.rsmod.content.skills.sailing.BoatLeft
 import org.rsmod.content.skills.sailing.BoatLocSpec
 import org.rsmod.content.skills.sailing.BoatSidepanel
@@ -156,14 +158,26 @@ constructor(
     private suspend fun ProtectedAccess.startQuestDialogue(npc: Npc) {
         val name = player.displayName
         startDialogue(npc) {
-            chatNpc(happy, "Ah, look what we have here, Will! This looks like someone who needs a good job!")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_SARIM,
+                happy,
+                "Ah, look what we have here, Will! This looks like someone who needs a good job!",
+            )
             chatPlayer(quiz, "What?")
-            chatNpc(
+            chatNpcSpecific(
+                "Will",
+                WILL_SARIM,
                 happy,
                 "Goodness, Anne, I think you're right! This one's clearly never worked an honest day in their life, and it's about time someone changed that!",
             )
             chatPlayer(quiz, "But I don't need a...")
-            chatNpc(happy, "Well, let's not waste any more time! Stranger, are you ready for your interview?")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_SARIM,
+                happy,
+                "Well, let's not waste any more time! Stranger, are you ready for your interview?",
+            )
             val start = choice2("Yes.", true, "No.", false, title = "Start the Pandemonium quest?")
             if (!start) {
                 chatPlayer(neutral, "No thanks.")
@@ -171,29 +185,38 @@ constructor(
             }
             quest.setQuestStage(this@startQuestDialogue, STAGE_STARTED)
             chatPlayer(quiz, "I guess so...?")
-            chatNpc(happy, "Let's get you started with a nice easy question: What is your name?")
+            chatNpcSpecific("Anne", ANNE_SARIM, happy, "Let's get you started with a nice easy question: What is your name?")
             chatPlayer(neutral, "$name.")
-            chatNpc(happy, "Pleased to meet you, $name. I'm Anne, and this is Will.")
-            chatNpc(happy, "Next question: Do you have any experience captaining a ship?")
+            chatNpcSpecific("Anne", ANNE_SARIM, happy, "Pleased to meet you, $name. I'm Anne, and this is Will.")
+            chatNpcSpecific("Will", WILL_SARIM, happy, "Next question: Do you have any experience captaining a ship?")
             chatPlayer(neutral, "Not really...")
-            chatNpc(sad, "Oh...")
-            chatNpc(happy, "Will, it's important we not be too picky! It's a competitive market, after all.")
-            chatNpc(
+            chatNpcSpecific("Will", WILL_SARIM, sad, "Oh...")
+            chatNpcSpecific("Anne", ANNE_SARIM, happy, "Will, it's important we not be too picky! It's a competitive market, after all.")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_SARIM,
                 happy,
                 "Okay, final question: Do you agree to waive all rights to pursue legal action against your new employer in the event of injury or horrific death?",
             )
             chatPlayer(quiz, "Is that likely to happen?")
-            chatNpc(happy, "Not at all!")
+            chatNpcSpecific("Will", WILL_SARIM, happy, "Not at all!")
             chatPlayer(quiz, "I'm not sure if I...")
-            chatNpc(
+            chatNpcSpecific(
+                "Anne",
+                ANNE_SARIM,
                 happy,
                 "Excellent! Well then, $name, I'm pleased to say that we have the results of your interview. You bring some impressive stuff to the table. We'd love to offer you the role!",
             )
-            chatNpc(happy, "Congratulations!")
+            chatNpcSpecific("Will", WILL_SARIM, happy, "Congratulations!")
             chatPlayer(quiz, "Thanks... only, you didn't actually mention what the role was...")
-            chatNpc(happy, "Ah, how forgetful of us! Given that you've already accepted, how about we discuss the details on our ship.")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_SARIM,
+                happy,
+                "Ah, how forgetful of us! Given that you've already accepted, how about we discuss the details on our ship.",
+            )
             chatPlayer(quiz, "But I didn't accept anything...")
-            chatNpc(happy, "Just let us know when you're ready, and we'll hop aboard!")
+            chatNpcSpecific("Will", WILL_SARIM, happy, "Just let us know when you're ready, and we'll hop aboard!")
             quest.setQuestStage(this@startQuestDialogue, STAGE_READY_TO_BOARD)
         }
     }
@@ -217,7 +240,19 @@ constructor(
             return
         }
         val portSarim = SailingPorts.byPortId(PORT_SARIM_ID) ?: return
-        val hookSpec = listOf(BoatLocSpec(INTRO_SALVAGING_HOOK, 3, 4, 1, 10, interactive = true))
+        val hookSpot = BoatFacilities.hotspots(BoatType.Skiff).firstOrNull { spot -> spot.allowed.any { it.facesOverSide } }
+        val hookSpec =
+            listOf(
+                BoatLocSpec(
+                    loc = INTRO_SALVAGING_HOOK,
+                    x = hookSpot?.tile?.x ?: 2,
+                    z = hookSpot?.tile?.z ?: 4,
+                    level = BoatType.Skiff.deckLevel,
+                    shape = 10,
+                    angle = hookSpot?.side ?: 1,
+                    interactive = true,
+                ),
+            )
         val boat =
             boats.spawn(
                 owner = player,
@@ -238,8 +273,10 @@ constructor(
         BoatSidepanel.sendBoarded(this, boat, eventBus)
         eventBus.publish(BoatBoarded(player, boat))
         voyageBoats[player] = boat
-        val willNpc = Npc(WILL_BOAT, boat.deck(DeckTile(2, 3)))
-        val anneNpc = Npc(ANNE_BOAT, boat.deck(DeckTile(4, 3)))
+        val willNpc = Npc(WILL_BOAT, boat.deck(DeckTile(2, 5)))
+        val anneNpc = Npc(ANNE_BOAT, boat.deck(DeckTile(2, 3)))
+        willNpc.mode = NpcMode.None
+        anneNpc.mode = NpcMode.None
         npcRepo.add(willNpc, Int.MAX_VALUE)
         npcRepo.add(anneNpc, Int.MAX_VALUE)
         voyageNpcs[player] = listOf(willNpc, anneNpc)
@@ -249,23 +286,32 @@ constructor(
         MiscOutput.hintArrowTile(player, WRECK_COORDS, 0)
         val name = player.displayName
         startDialogue(willNpc) {
-            chatNpc(happy, "Lovely! The open sea!")
+            chatNpcSpecific("Will", WILL_BOAT, happy, "Lovely! The open sea!")
             chatPlayer(quiz, "It's not really that open... We haven't even left port yet.")
-            chatNpc(happy, "Well, good news, $name, because that's where you come in! You're our new helm!")
+            chatNpcSpecific("Anne", ANNE_BOAT, happy, "Well, good news, $name, because that's where you come in! You're our new helm!")
             chatPlayer(quiz, "Helm?")
-            chatNpc(happy, "It means you're in charge of the ship's helm! In other words, you're responsible for steering the ship!")
+            chatNpcSpecific(
+                "Will",
+                WILL_BOAT,
+                happy,
+                "It means you're in charge of the ship's helm! In other words, you're responsible for steering the ship!",
+            )
             chatPlayer(quiz, "It's more of a boat really...")
-            chatNpc(happy, "Well, we all have to start somewhere!")
+            chatNpcSpecific("Anne", ANNE_BOAT, happy, "Well, we all have to start somewhere!")
             chatPlayer(quiz, "Right... So if I'm manning the helm, what will you two be doing?")
-            chatNpc(happy, "Well, it's simple, isn't it? We're in charge!")
+            chatNpcSpecific("Will", WILL_BOAT, happy, "Well, it's simple, isn't it? We're in charge!")
             chatPlayer(quiz, "Have you ever actually done this before?")
-            chatNpc(happy, "Many times! Just never on our own ship before! We salvage shipwrecks of course!")
+            chatNpcSpecific("Anne", ANNE_BOAT, happy, "Many times! Just never on our own ship before! We salvage shipwrecks of course!")
             chatPlayer(neutral, "Of course. Alright then, where is our first wreck?")
-            chatNpc(
+            chatNpcSpecific(
+                "Will",
+                WILL_BOAT,
                 happy,
                 "We've got a good one to get us started! Last time we were on the Pandemonium, we purchased a map that should lead us to an old pirate wreck.",
             )
-            chatNpc(
+            chatNpcSpecific(
+                "Anne",
+                ANNE_BOAT,
                 happy,
                 "According to the map, the wreck is just east of the Karamja Shipyard, so south of here. Over to you, $name! Take the helm when ready.",
             )
@@ -315,16 +361,24 @@ constructor(
         }
         startDialogue {
             chatPlayer(neutral, "Right then, let's give this a go.")
-            if (willNpc != null) {
-                chatNpc(neutral, "Well?")
-            }
+            chatNpcSpecific("Will", WILL_BOAT, neutral, "Well?")
             chatPlayer(neutral, "What do you make of these?")
-            mesbox("Will: The medallion! Anne, we've found it!")
+            chatNpcSpecific("Will", WILL_BOAT, happy, "The medallion! Anne, we've found it!")
             chatPlayer(quiz, "You were looking for this?")
             invDel(inv, MEDALLION, 1)
-            mesbox("Anne: That's right! And now that we've found it, I'm afraid we don't really need you anymore.")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_BOAT,
+                happy,
+                "That's right! And now that we've found it, I'm afraid we don't really need you anymore.",
+            )
             chatPlayer(quiz, "What?")
-            mesbox("Anne: Sorry, $name. If it's any consolation, you did a great job! Unfortunately, we just have to let you go.")
+            chatNpcSpecific(
+                "Anne",
+                ANNE_BOAT,
+                happy,
+                "Sorry, $name. If it's any consolation, you did a great job! Unfortunately, we just have to let you go.",
+            )
             anim(OVERBOARD_SEQ)
             chatPlayer(sad, "Eugh...")
             chatPlayer(quiz, "Where am I?")
