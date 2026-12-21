@@ -1,10 +1,13 @@
 package org.rsmod.content.skills.sailing.scripts
 
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import org.rsmod.api.game.process.GameLifecycle
 import org.rsmod.api.player.output.MiscOutput
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.repo.npc.NpcRepository
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.api.script.onOpNpc1
@@ -19,6 +22,7 @@ import org.rsmod.content.skills.sailing.BoatLeft
 import org.rsmod.content.skills.sailing.BoatLocSpec
 import org.rsmod.content.skills.sailing.BoatSidepanel
 import org.rsmod.content.skills.sailing.BoatType
+import org.rsmod.content.skills.sailing.DeckTile
 import org.rsmod.content.skills.sailing.PlayerBoats
 import org.rsmod.content.skills.sailing.SailingBoats
 import org.rsmod.content.skills.sailing.SailingPorts
@@ -28,6 +32,7 @@ import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.map.CoordGrid
+import org.rsmod.map.zone.ZoneKey
 import org.rsmod.plugin.scripts.ScriptContext
 
 public class PandemoniumQuest
@@ -35,6 +40,7 @@ public class PandemoniumQuest
 constructor(
     private val boats: SailingBoats,
     private val eventBus: EventBus,
+    private val npcRepo: NpcRepository,
 ) :
     QuestScript(
         questKey = QUEST_KEY,
@@ -54,11 +60,15 @@ constructor(
         completeJingle = "jingle.quest_complete_1",
     ) {
     private val voyageBoats = HashMap<Player, Boat>()
+    private val voyageNpcs = HashMap<Player, List<Npc>>()
     private val reachedWreckNotified = HashSet<Player>()
+    private var islandNpcsSpawned = false
 
     override fun ScriptContext.init() {
         onOpNpc1(WILL_SARIM) { talkToWillOrAnne(it.npc, isWill = true) }
         onOpNpc1(ANNE_SARIM) { talkToWillOrAnne(it.npc, isWill = false) }
+        onOpNpc1(WILL_BOAT) { talkToWillOrAnneOnBoat(it.npc, isWill = true) }
+        onOpNpc1(ANNE_BOAT) { talkToWillOrAnneOnBoat(it.npc, isWill = false) }
         onOpNpc1(STEVE_BEANIE) { talkToSteve(it.npc) }
         onOpNpc1(RIBS_PANDEMONIUM) { talkToRibs(it.npc) }
         onOpNpc1(JUNIOR_JIM) { talkToJuniorJim(it.npc) }
@@ -67,10 +77,53 @@ constructor(
         onOpLoc1(INTRO_SALVAGING_HOOK) { salvageIntroWreck() }
         onOpLoc1(PORT_SARIM_LEDGER_TABLE) { usePortSarimLedger() }
         onOpLoc1(PANDEMONIUM_LEDGER_TABLE) { usePandemoniumLedger() }
-        onEvent<GameLifecycle.StartCycle> { tickVoyages() }
+        onEvent<GameLifecycle.StartCycle> {
+            if (!islandNpcsSpawned) {
+                islandNpcsSpawned = true
+                spawnPandemoniumQuestNpcs()
+            }
+            tickVoyages()
+        }
         onPlayerLogout {
             voyageBoats.remove(player)
+            despawnVoyageNpcs(player)
             reachedWreckNotified.remove(player)
+        }
+    }
+
+    private fun spawnPandemoniumQuestNpcs() {
+        spawnIfMissing(JUNIOR_JIM, JIM_TILE)
+        spawnIfMissing(OLD_GROG_VIS, GROG_TILE)
+    }
+
+    private fun spawnIfMissing(gameval: String, coords: CoordGrid) {
+        val id = gameval.asRSCM(RSCMType.NPC)
+        val existing = npcRepo.findAll(ZoneKey.from(coords)).any { it.id == id }
+        if (!existing) {
+            npcRepo.add(Npc(gameval, coords), Int.MAX_VALUE)
+        }
+    }
+
+    private fun despawnVoyageNpcs(player: Player) {
+        val npcs = voyageNpcs.remove(player) ?: return
+        for (npc in npcs) {
+            npcRepo.del(npc, 0)
+        }
+    }
+
+    private suspend fun ProtectedAccess.talkToWillOrAnneOnBoat(npc: Npc, isWill: Boolean) {
+        val atWreck = player.vars[VARBIT_REACHED_WRECK] > 0
+        startDialogue(npc) {
+            if (!atWreck) {
+                if (isWill) {
+                    chatNpc(happy, "Take the helm and steer us south to the shipwreck in the Bay of Sarim!")
+                    chatNpc(neutral, "Don't forget to raise the sails once you're at the wheel.")
+                } else {
+                    chatNpc(happy, "You're on helm duty! Head south to the wreck just north of The Pandemonium.")
+                }
+            } else {
+                chatNpc(happy, "We're right over the shipwreck! Lower the salvaging hook on deck to pull up what's down there.")
+            }
         }
     }
 
@@ -81,6 +134,7 @@ constructor(
             val (player, boat) = iter.next()
             if (!player.isSlotAssigned || boats.boatOf(player) !== boat) {
                 iter.remove()
+                despawnVoyageNpcs(player)
                 reachedWreckNotified.remove(player)
                 continue
             }
@@ -191,6 +245,11 @@ constructor(
         BoatSidepanel.sendBoarded(this, boat, eventBus)
         eventBus.publish(BoatBoarded(player, boat))
         voyageBoats[player] = boat
+        val willNpc = Npc(WILL_BOAT, boat.deck(DeckTile(2, 3)))
+        val anneNpc = Npc(ANNE_BOAT, boat.deck(DeckTile(4, 3)))
+        npcRepo.add(willNpc, Int.MAX_VALUE)
+        npcRepo.add(anneNpc, Int.MAX_VALUE)
+        voyageNpcs[player] = listOf(willNpc, anneNpc)
         reachedWreckNotified.remove(player)
         player.setVarbit(VARBIT_REACHED_WRECK, 0)
         quest.setQuestStage(this, STAGE_AT_HELM)
@@ -211,22 +270,27 @@ constructor(
         SailingScript.releaseHelm(player, boat, stop = true)
         anim(SALVAGE_DROP_SEQ)
         delay(2)
+        if (!inv.contains(OLD_CUP) && inv.freeSpace() > 0) {
+            invAdd(inv, OLD_CUP, 1)
+        }
+        if (!inv.contains(MEDALLION) && inv.freeSpace() > 0) {
+            invAdd(inv, MEDALLION, 1)
+        }
         startDialogue {
             mesbox("You use the salvaging hook to gather an old cup and a mysterious medallion.")
+            invDel(inv, MEDALLION, 1)
             mesbox("Will snatches the medallion while Anne laughs: 'You can keep the old cup — we don't need extra weight on board!'")
             anim(OVERBOARD_SEQ)
             mesbox("Anne shoves you overboard! You splash into the cold sea and wash up on the beach of The Pandemonium...")
         }
         voyageBoats.remove(player)
+        despawnVoyageNpcs(player)
         reachedWreckNotified.remove(player)
         boats.despawn(boat)
         player.worldEntity = null
         BoatSidepanel.sendLeft(player, eventBus)
         WindCatcher.left(player)
         eventBus.publish(BoatLeft(player, boat, disembarked = false))
-        if (!inv.contains(OLD_CUP) && !inv.isFull()) {
-            invAdd(inv, OLD_CUP, 1)
-        }
         telejump(PANDEMONIUM_BEACH)
         quest.setQuestStage(this, STAGE_WASHED_UP)
         MiscOutput.hintArrowTile(player, STEVE_TILE, 0)
@@ -506,6 +570,8 @@ constructor(
 
         private const val WILL_SARIM = "npc.sailing_intro_will_sarim"
         private const val ANNE_SARIM = "npc.sailing_intro_anne_sarim"
+        private const val WILL_BOAT = "npc.sailing_intro_will_boat"
+        private const val ANNE_BOAT = "npc.sailing_intro_anne_boat"
         private const val STEVE_BEANIE = "npc.steve_beanie"
         private const val RIBS_PANDEMONIUM = "npc.sailing_intro_ribs_vis"
         private const val JUNIOR_JIM = "npc.junior_jim"
@@ -540,6 +606,7 @@ constructor(
         private val STEVE_TILE = CoordGrid(3050, 2966, 0)
         private val RIBS_TILE = CoordGrid(3051, 2974, 0)
         private val JIM_TILE = CoordGrid(3058, 2980, 0)
+        private val GROG_TILE = CoordGrid(3049, 2968, 0)
         private val PANDEMONIUM_GANGPLANK_TILE = CoordGrid(3070, 2987, 0)
 
         /** True once the player has their raft during Pandemonium or has completed the quest. */
