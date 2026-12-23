@@ -10,6 +10,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc3
+import org.rsmod.api.script.onPlayerShopBuyPrepare
 import org.rsmod.api.shops.Shops
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -21,6 +22,11 @@ public class PandemoniumNpcsScript @Inject constructor(private val shops: Shops)
         onOpNpc1(BRASS_HAND_HARRY) { talkBrassHandHarry(it.npc) }
         onOpNpc1(STEVE_BEANIE) { talkSteveBeanie(it.npc) }
         onOpNpc3(STEVE_BEANIE) { openPub() }
+        onPlayerShopBuyPrepare {
+            if (shop.inv.type.id == PUB_INV_ID) {
+                depletesStock = false
+            }
+        }
     }
 
     private suspend fun ProtectedAccess.talkBrassHandHarry(npc: Npc) {
@@ -204,7 +210,7 @@ public class PandemoniumNpcsScript @Inject constructor(private val shops: Shops)
     }
 
     // TODO(content): the whirlpool surprise (300 coins) once the player has claimed it from
-    // Rum-dashed Ralph. Prices are the items' own values and never change with the stock.
+    // Rum-dashed Ralph. The stock never runs out and prices are the items' own values.
     private fun ProtectedAccess.openPub() {
         shops.open(
             player = player,
@@ -224,6 +230,7 @@ public class PandemoniumNpcsScript @Inject constructor(private val shops: Shops)
         private const val STEVE_BEANIE = "npc.steve_beanie"
         private const val PUB_NAME = "The Pandemonium"
         private const val PUB_INV = "inv.pub_pandemonium"
+        private val PUB_INV_ID = PUB_INV.asRSCM(RSCMType.INV)
         private const val PUB_PERCENTAGE = 100.0
         private const val PUB_CHANGE_PERCENTAGE = 0.0
         private const val SAILING = "stat.sailing"

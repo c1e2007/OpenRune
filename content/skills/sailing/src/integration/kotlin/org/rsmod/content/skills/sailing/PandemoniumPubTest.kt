@@ -16,7 +16,7 @@ import org.rsmod.map.CoordGrid
 
 class PandemoniumPubTest {
     @Test
-    fun GameTestState.`Steve's Trade opens the pub, where a beer costs 2 coins`() =
+    fun GameTestState.`Steve's Trade opens the pub, where a beer costs 2 coins and the stock never runs down`() =
         runGameTest(PandemoniumNpcsScript::class, ShopScript::class) {
             allocZoneCollision(STEVE_TILE)
             player.placeAt(STEVE_TILE.translate(0, -1))
@@ -37,7 +37,7 @@ class PandemoniumPubTest {
             advance(1)
             assertEquals(8, player.inv.count("obj.coins"))
             assertEquals(1, player.inv.count("obj.beer"))
-            assertEquals(stock - 1, shop.inv[slot]?.count ?: 0)
+            assertEquals(stock, shop.inv[slot]?.count ?: 0)
         }
 
     private companion object {
