@@ -341,7 +341,7 @@ constructor(
 
     fun couponOwed(player: Player): Int = player.vars[BarracudaTrials.VARP_COUPON_OWED]
 
-    /** Hands back coupons kept for a full pack and bank, as many as the pack has room for. */
+    /** Hands back coupons kept for a full pack, as many as the pack has room for. */
     suspend fun Dialogue.handBackCoupons(course: TrialCourse) {
         val coupon = course.coupon ?: return
         val player = access.player
@@ -349,9 +349,11 @@ constructor(
         while (couponOwed(player) > 0) {
             if (!trials.takeOwedCoupon(player, coupon)) {
                 // UNVERIFIED: no live capture of a coupon claim with a full pack.
-                mesbox("You need room in your inventory to take the rest of your ${name.lowercase()}s.")
+                val coupons = name.lowercase().replaceFirst("coupon", "coupons")
+                mesbox("You need room in your inventory to take the rest of your $coupons.")
                 return
             }
+            // UNVERIFIED: no live capture of a coupon claim.
             mesbox("${course.masterName} hands you a reward: $name.")
         }
     }

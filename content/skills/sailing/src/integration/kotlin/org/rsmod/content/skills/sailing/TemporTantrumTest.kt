@@ -24,12 +24,22 @@ import org.rsmod.content.skills.sailing.barracuda.TrialScoreboards
 import org.rsmod.content.skills.sailing.scripts.SailingScript
 import org.rsmod.content.skills.sailing.scripts.TemporTantrumScript
 import org.rsmod.map.CoordGrid
+import org.rsmod.routefinder.collision.CollisionFlagMap
+import org.rsmod.routefinder.flag.CollisionFlag
 
 @Execution(ExecutionMode.SAME_THREAD)
 class TemporTantrumTest {
     @Test
     fun GameTestState.`Ralph's and the rum boat's ships and the storm clouds come out on the course`() =
         runTrialTest { trials ->
+            // The water under Ralph's ship: tiles without collision loaded already count as blocked.
+            val spot = TemporTantrum.RALPH.placement
+            val moored = CoordGrid(spot.fineX / BoatMotion.FINE_PER_TILE, spot.fineZ / BoatMotion.FINE_PER_TILE, spot.level)
+            for (dx in -16..16 step 8) {
+                for (dz in -16..16 step 8) {
+                    allocZoneCollision(moored.translate(dx, dz))
+                }
+            }
             advance(1)
             val ships = trials.ships
             val ralph = checkNotNull(ships.ship(TemporTantrum.RALPH.key))
@@ -41,7 +51,11 @@ class TemporTantrumTest {
             assertTrue(ralph.npcs.single().movementLocked)
             val at = TemporTantrum.RALPH.placement
             val hull = BoatMovement.hullTiles(TemporTantrum.RALPH.hull, at.fineX, at.fineZ, at.angle)
-            assertTrue(ralph.blockedTiles.isNotEmpty() && hull.containsAll(ralph.blockedTiles))
+            // Another test's ship may hold this water too: every tile is blocked, and Ralph's claim no others.
+            assertTrue(hull.containsAll(ralph.blockedTiles))
+            assertTrue(
+                hull.all { water[BoatMovement.unpackX(it), BoatMovement.unpackZ(it), at.level] and CollisionFlag.BLOCK_WALK != 0 }
+            )
             val start = TemporTantrum.START
             val startHull = BoatMovement.hullTiles(BoatType.Skiff.hull, start.fineX, start.fineZ, start.angle)
             assertTrue(startHull.none { it in ralph.blockedTiles })
@@ -261,7 +275,9 @@ class TemporTantrumTest {
     }
 
     private fun GameTestState.runTrialTest(body: GameTestScope.(TemporTrial) -> Unit) =
-        runInjectedGameTest(TemporTrial::class, null, SailingScript::class, TemporTantrumScript::class) { trial ->
+        runInjectedGameTest(TrialDeps::class, null, SailingScript::class, TemporTantrumScript::class) { deps ->
+            val trial = deps.trial
+            water = deps.collision
             VarPlayerIntMapSetter.set(player, "varbit.sailing_intro", QuestRow.getRow("dbrow.quest_pandemonium").endstate)
             player.setBaseLevel(SAILING, 99)
             val scoreboard = Files.createTempFile("barracuda-trials", ".properties")
@@ -270,9 +286,15 @@ class TemporTantrumTest {
             try {
                 body(trial)
             } finally {
+                // The collision map outlives a test, so put the water the ships blocked back.
+                trial.ships.all.map { it.spec.key }.forEach(trial.ships::despawn)
                 Files.deleteIfExists(scoreboard)
             }
         }
+
+    private lateinit var water: CollisionFlagMap
+
+    private class TrialDeps @Inject constructor(val trial: TemporTrial, val collision: CollisionFlagMap)
 
     private companion object {
         const val GANGPLANK = "loc.sailing_gangplank_port_sarim"

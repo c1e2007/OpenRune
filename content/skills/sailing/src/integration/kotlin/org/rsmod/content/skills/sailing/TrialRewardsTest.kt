@@ -13,10 +13,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.api.invtx.invAdd
+import org.rsmod.api.player.input.ResumePauseButtonInput
 import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.table.QuestRow
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.skills.sailing.barracuda.BarracudaShips
 import org.rsmod.content.skills.sailing.barracuda.BarracudaTrials
 import org.rsmod.content.skills.sailing.barracuda.GwenithGlide
 import org.rsmod.content.skills.sailing.barracuda.JubblyJive
@@ -24,7 +26,9 @@ import org.rsmod.content.skills.sailing.barracuda.TemporTantrum
 import org.rsmod.content.skills.sailing.barracuda.TrialIntroTours
 import org.rsmod.content.skills.sailing.barracuda.TrialScoreboards
 import org.rsmod.content.skills.sailing.scripts.SailingScript
+import org.rsmod.content.skills.sailing.scripts.TemporTantrumScript
 import org.rsmod.content.skills.sailing.scripts.TrialRewardsScript
+import org.rsmod.game.entity.Npc
 import org.rsmod.game.inv.InvObj
 import org.rsmod.map.CoordGrid
 
@@ -145,7 +149,7 @@ class TrialRewardsTest {
         }
 
     @Test
-    fun GameTestState.`a crate's coupon goes to the bank's main tab when the pack is full`() =
+    fun GameTestState.`a crate's coupon waits with the master when the pack is full, not in the bank`() =
         runRewardsTest { t ->
             val coupon = TemporTantrum.COUPON.asRSCM(RSCMType.OBJ)
             val filler = (1..30_000).filter { it != coupon && ServerCacheManager.getItem(it) != null }.iterator()
@@ -153,34 +157,11 @@ class TrialRewardsTest {
             for (slot in player.inv.indices) player.inv[slot] = InvObj(filler.next(), 1)
             bank.indices.forEach { bank[it] = null }
             VarPlayerIntMapSetter.set(player, "varbit.bank_capacity", 800)
-            VarPlayerIntMapSetter.set(player, "varbit.bank_tab_main", 0)
 
             t.trials.giveCoupon(player, TemporTantrum.COUPON)
 
             assertEquals(0, player.inv.count(TemporTantrum.COUPON))
-            assertEquals(1, bank.count(TemporTantrum.COUPON))
-            assertEquals(1, player.vars["varbit.bank_tab_main"])
-            assertEquals(0, player.vars[BarracudaTrials.VARP_COUPON_OWED])
-
-            player.inv[0] = null
-            t.trials.giveCoupon(player, TemporTantrum.COUPON)
-            assertEquals(1, player.inv.count(TemporTantrum.COUPON))
-            assertEquals(1, bank.count(TemporTantrum.COUPON))
-        }
-
-    @Test
-    fun GameTestState.`a crate's coupon waits with the master when the pack and bank are full`() =
-        runRewardsTest { t ->
-            val coupon = TemporTantrum.COUPON.asRSCM(RSCMType.OBJ)
-            val filler = (1..30_000).filter { it != coupon && ServerCacheManager.getItem(it) != null }.iterator()
-            val bank = player.invMap.getOrPut("inv.bank")
-            for (slot in player.inv.indices) player.inv[slot] = InvObj(filler.next(), 1)
-            for (slot in bank.indices) bank[slot] = InvObj(filler.next(), 1)
-            VarPlayerIntMapSetter.set(player, "varbit.bank_capacity", bank.size)
-
-            t.trials.giveCoupon(player, TemporTantrum.COUPON)
-
-            assertEquals(0, player.inv.count(TemporTantrum.COUPON) + bank.count(TemporTantrum.COUPON))
+            assertEquals(0, bank.count(TemporTantrum.COUPON))
             assertEquals(1, player.vars[BarracudaTrials.VARP_COUPON_OWED])
             assertFalse(t.trials.takeOwedCoupon(player, TemporTantrum.COUPON))
             assertEquals(1, player.vars[BarracudaTrials.VARP_COUPON_OWED])
@@ -191,6 +172,65 @@ class TrialRewardsTest {
             assertEquals(0, player.vars[BarracudaTrials.VARP_COUPON_OWED])
             assertFalse(t.trials.takeOwedCoupon(player, TemporTantrum.COUPON))
         }
+
+    @Test
+    fun GameTestState.`Ralph hands over an owed coupon once the pack has room`() =
+        runInjectedGameTest(
+            RewardsHolder::class,
+            null,
+            SailingScript::class,
+            TrialRewardsScript::class,
+            TemporTantrumScript::class,
+        ) { t ->
+            VarPlayerIntMapSetter.set(player, "varbit.sailing_intro", QuestRow.getRow("dbrow.quest_pandemonium").endstate)
+            VarPlayerIntMapSetter.set(player, TemporTantrum.COURSE.masterStateVarbit, 1)
+            // The first tick puts the trial ships to sea.
+            advance(1)
+            val ship = checkNotNull(t.ships.ship(TemporTantrum.RALPH.key))
+            allocZoneCollision(ship.root)
+            player.placeAt(ship.root)
+            val type = checkNotNull(ServerCacheManager.getNpc(TemporTantrum.MASTER_READY.asRSCM(RSCMType.NPC)))
+            val ralph = spawnNpc(ship.root.translate(1, 0), type)
+            val coupon = TemporTantrum.COUPON.asRSCM(RSCMType.OBJ)
+            val filler = (1..30_000).filter { it != coupon && ServerCacheManager.getItem(it) != null }.iterator()
+            for (slot in player.inv.indices) player.inv[slot] = InvObj(filler.next(), 1)
+            VarPlayerIntMapSetter.set(player, BarracudaTrials.VARP_COUPON_OWED, 1)
+
+            askForRewards(ralph)
+            assertEquals(0, player.inv.count(TemporTantrum.COUPON))
+            assertEquals(1, player.vars[BarracudaTrials.VARP_COUPON_OWED])
+
+            player.inv[0] = null
+            player.inv[1] = null
+            askForRewards(ralph)
+            assertEquals(1, player.inv.count(TemporTantrum.COUPON))
+            assertEquals(0, player.vars[BarracudaTrials.VARP_COUPON_OWED])
+        }
+
+    /** Talks to the master, picks "Do I have any rewards to claim?" and reads it through. */
+    private fun GameTestScope.askForRewards(master: Npc) {
+        player.opNpc1(master)
+        advanceUntil({ player.ui.containsModal("interface.chat_left") }, timeoutTicks = 5)
+        var asked = false
+        repeat(20) {
+            val input =
+                when {
+                    player.ui.containsModal("interface.chatmenu") -> {
+                        // Back at the menu: the claim has been answered.
+                        if (asked) return
+                        asked = true
+                        ResumePauseButtonInput("component.chatmenu:options", REWARDS_OPTION)
+                    }
+                    player.ui.containsModal("interface.chat_left") -> ResumePauseButtonInput("component.chat_left:continue", -1)
+                    player.ui.containsModal("interface.chat_right") -> ResumePauseButtonInput("component.chat_right:continue", -1)
+                    player.ui.containsModal("interface.messagebox") -> ResumePauseButtonInput("component.messagebox:continue", -1)
+                    else -> null
+                }
+            input?.let { checkNotNull(player.activeCoroutine).resumeWith(it) }
+            advance(1)
+        }
+        error("The master's menu never came back")
+    }
 
     @Test
     fun GameTestState.`barracuda paint waits with the masters when the pack and bank are full`() =
@@ -228,13 +268,19 @@ class TrialRewardsTest {
 
     private companion object {
         const val KEY_USED = "varbit.sailing_bt_stormy_key_used"
+        const val REWARDS_OPTION = 4
         val OUTFIT = listOf("head", "chest", "legs", "feet").map { OBJ_TEMPOR_TANTRUM_COSMETIC.getValue("$it") }
     }
 }
 
 class RewardsHolder
 @Inject
-constructor(val scoreboards: TrialScoreboards, val tours: TrialIntroTours, val trials: BarracudaTrials)
+constructor(
+    val scoreboards: TrialScoreboards,
+    val tours: TrialIntroTours,
+    val trials: BarracudaTrials,
+    val ships: BarracudaShips,
+)
 
 private val OBJ_TEMPOR_TANTRUM_COSMETIC: Map<String, String> =
     mapOf(

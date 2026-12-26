@@ -5,11 +5,15 @@ package org.rsmod.content.skills.sailing
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
+import dev.openrune.types.InvScope
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
+import org.rsmod.api.account.character.inv.CharacterInventoryApplier
+import org.rsmod.api.account.character.inv.CharacterInventoryData
 import org.rsmod.api.player.input.ResumePauseButtonInput
+import org.rsmod.api.player.isLogoutBlocked
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
 import org.rsmod.content.skills.sailing.scripts.SailingScript
@@ -238,19 +242,79 @@ class TrawlingTest {
     @Test
     fun GameTestState.`the logout button puts all of the net's fish in the hold`() =
         runTrawlingTest { deps ->
-            val hold = buildHold()
-            boardWithNet(deps.boats)
-            val boat = checkNotNull(deps.boats.boatOf(player))
-            boat.dockedAt = null
-            checkNotNull(deps.nets.of(boat)).add(KRILL, 20)
+            val hold = netOfFishAtSea(deps.boats, deps.nets)
 
-            deps.eventBus.publish(SessionStateEvent.Logout(player))
+            player.withProtectedAccess { logOut() }
+            advanceUntil({ player.loggingOut }, timeoutTicks = 5)
+
             assertNull(deps.boats.boatOf(player))
-            deps.eventBus.publish(SessionStateEvent.Login(player))
-            advanceUntil({ player.worldEntity != null }, timeoutTicks = 5)
-
             assertEquals(20, hold.count(KRILL))
+            reloadSavedInventories()
+            assertEquals(20, CargoHold.inventory(player, 1).count(KRILL))
         }
+
+    @Test
+    fun GameTestState.`an idle kick lets the net's fish go`() =
+        runTrawlingTest { deps ->
+            val hold = netOfFishAtSea(deps.boats, deps.nets)
+
+            // What an idle packet asks for.
+            player.manualLogout = true
+            player.idleLogout = true
+            advanceUntil({ player.loggingOut }, timeoutTicks = 5)
+
+            assertNull(deps.boats.boatOf(player))
+            assertFalse(hold.indices.any { hold[it] != null })
+        }
+
+    @Test
+    fun GameTestState.`a server shutdown lets the net's fish go`() =
+        runTrawlingTest { deps ->
+            val hold = netOfFishAtSea(deps.boats, deps.nets)
+
+            player.pendingShutdown = true
+            advanceUntil({ player.loggingOut }, timeoutTicks = 5)
+
+            assertNull(deps.boats.boatOf(player))
+            assertFalse(hold.indices.any { hold[it] != null })
+        }
+
+    /**
+     * What the account save keeps (only permanent invs, by obj gameval) loaded back into fresh
+     * invs, so a catch the save would drop is caught here.
+     */
+    private fun GameTestScope.reloadSavedInventories() {
+        val saved =
+            player.invMap.values
+                .filter { it.type.scope == InvScope.Perm }
+                .map { inv ->
+                    val objs = mutableMapOf<Int, CharacterInventoryData.Obj>()
+                    for (slot in inv.indices) {
+                        val obj = inv[slot] ?: continue
+                        val key = checkNotNull(ServerCacheManager.getItem(obj.id)).gameval
+                        objs[slot] = CharacterInventoryData.Obj(key, obj.count, obj.vars)
+                    }
+                    CharacterInventoryData.Inventory(0, inv.internalName, inv.internalName, objs)
+                }
+        for (inv in saved) {
+            player.invMap.remove(inv.invKey)
+        }
+        CharacterInventoryApplier().apply(player, CharacterInventoryData(saved))
+    }
+
+    /** Aboard at sea with 20 krill in the net and an empty hold, free to log out. */
+    private fun GameTestScope.netOfFishAtSea(
+        boats: SailingBoats,
+        nets: TrawlingNets,
+    ): org.rsmod.game.inv.Inventory {
+        val hold = buildHold()
+        boardWithNet(boats)
+        val boat = checkNotNull(boats.boatOf(player))
+        boat.dockedAt = null
+        checkNotNull(nets.of(boat)).add(KRILL, 20)
+        advanceUntil({ !player.isLogoutBlocked() })
+        return hold
+    }
 
     @Test
     fun GameTestState.`a dropped connection lets the net's fish go`() =

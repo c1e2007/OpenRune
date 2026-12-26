@@ -21,6 +21,7 @@ dependencies {
     implementation(projects.api.spells)
     implementation(projects.api.generated)
     implementation(libs.rsprot.api)
+    integrationImplementation(projects.api.account)
     integrationImplementation(projects.api.attr)
     integrationImplementation(projects.api.pluginCommons)
     integrationImplementation(projects.api.registry)
@@ -30,6 +31,12 @@ dependencies {
     integrationImplementation(projects.content.interfaces.omnishop)
     integrationImplementation(projects.content.other.consumables)
     integrationImplementation(projects.content.drops)
+    integrationImplementation(projects.content.areas.city.karamja)
     integrationImplementation(projects.api.dropTablePlugin)
     integrationImplementation(projects.api.hitPlugin)
+}
+
+// The charting and course tests load far more than the default 1GB holds.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "3g"
 }
