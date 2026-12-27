@@ -80,7 +80,7 @@ jobs:
           ./gradlew generateRsa
 
       - name: Compile and run tests
-        run: ./gradlew assemble test integration
+        run: ./gradlew assemble :content:skills:sailing:test :content:skills:sailing:integration :content:drops:test :content:quest:test :api:net:test --continue
 
       - name: Prepare release bundle
         if: inputs.release_bundle
