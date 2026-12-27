@@ -22,6 +22,5 @@ constructor(private val eventBus: EventBus, private val accountRegistry: Account
     // save callback completes, which is guaranteed to occur.
     private fun Player.completeLogout() {
         eventBus.publish(SessionStateEvent.Logout(this))
-        accountRegistry.queueLogout(this)
     }
 }
