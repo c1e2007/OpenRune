@@ -25,6 +25,7 @@ import org.rsmod.api.player.input.ResumePauseButtonInput
 import org.rsmod.api.player.isLogoutBlocked
 import org.rsmod.api.testing.GameTestState
 import org.rsmod.api.testing.scope.GameTestScope
+import org.rsmod.content.interfaces.logout.tab.LogoutTabScript
 import org.rsmod.content.skills.sailing.scripts.SailingScript
 import org.rsmod.content.skills.sailing.scripts.TrawlingScript
 import org.rsmod.content.skills.sailing.trawling.BoatNets
@@ -58,7 +59,7 @@ class TrawlingTest {
             for ((fish, _) in kind.fish) {
                 assertTrue(fish.obj.asRSCM(RSCMType.OBJ) > 0)
                 assertTrue(fish.rare.asRSCM(RSCMType.OBJ) > 0)
-                assertTrue(Trawling.crateOf(fish).asRSCM(RSCMType.OBJ) > 0)
+                assertTrue(fish.crate.asRSCM(RSCMType.OBJ) > 0)
             }
         }
         for (route in Trawling.ROUTES) {
@@ -118,7 +119,7 @@ class TrawlingTest {
         runTrawlingTest { deps ->
             val net = boardWithNet(deps.boats)
             val boat = checkNotNull(deps.boats.boatOf(player))
-            val shoal = shoalAt(deps, Trawling.GIANT_KRILL, boat.entity.deckToRoot(net.coords).translate(3, 0))
+            val shoal = shoalAt(deps, Trawling.kind("giant_krill"), boat.entity.deckToRoot(net.coords).translate(3, 0))
             val nets = checkNotNull(deps.nets.of(boat))
             val fishing = player.statMap.getFineXP("stat.fishing")
             val sailing = player.statMap.getFineXP("stat.sailing")
@@ -147,7 +148,7 @@ class TrawlingTest {
             player.setCurrentLevel("stat.fishing", 60)
             val net = boardWithNet(deps.boats)
             val boat = checkNotNull(deps.boats.boatOf(player))
-            shoalAt(deps, Trawling.GIANT_KRILL, boat.entity.deckToRoot(net.coords).translate(3, 0))
+            shoalAt(deps, Trawling.kind("giant_krill"), boat.entity.deckToRoot(net.coords).translate(3, 0))
             player.opLoc1(net)
             advance(60)
             assertEquals(0, checkNotNull(deps.nets.of(boat)).total)
@@ -185,7 +186,7 @@ class TrawlingTest {
             val boat = checkNotNull(deps.boats.boatOf(player))
             val nets = BoatNets(boat, emptyList())
             assertEquals(200, nets.add(KRILL, 200))
-            assertEquals(50, nets.add(Trawling.HADDOCK.obj, 80))
+            assertEquals(50, nets.add(HADDOCK, 80))
             assertEquals(0, nets.room)
         }
 
@@ -194,7 +195,7 @@ class TrawlingTest {
         runTrawlingTest { deps ->
             val net = boardWithNet(deps.boats)
             val boat = checkNotNull(deps.boats.boatOf(player))
-            val shoal = shoalAt(deps, Trawling.GIANT_KRILL, boat.entity.deckToRoot(net.coords).translate(3, 0))
+            val shoal = shoalAt(deps, Trawling.kind("giant_krill"), boat.entity.deckToRoot(net.coords).translate(3, 0))
             val loc = checkNotNull(shoal.loc)
             val bound = BoundLocInfo(loc, checkNotNull(ServerCacheManager.getObject(loc.id)))
 
@@ -207,6 +208,32 @@ class TrawlingTest {
             player.opLoc5(bound)
             advanceUntil({ player.inv.count(KRILL) > 0 }, timeoutTicks = 600)
             assertTrue(player.inv.count(Trawling.PLAIN_OFFCUTS) < 50)
+        }
+
+    @Test
+    fun GameTestState.`a shoal's ten fish stay inside it as they wander and go when it does`() =
+        runInjectedGameTest(TrawlingDeps::class) { deps ->
+            deps.boats.sailable = SailableCheck { _, _, level -> level == 0 }
+            val centre = CoordGrid(3056, 3190, 0)
+            for (dx in -8..8 step 8) {
+                for (dz in -8..8 step 8) {
+                    allocZoneCollision(centre.translate(dx, dz))
+                }
+            }
+            val shoal = shoalAt(deps, Trawling.kind("giant_krill"), centre)
+            val fish = shoal.fish.toList()
+            assertEquals(10, fish.size)
+            val started = fish.map { it.coords }
+            repeat(30) {
+                deps.shoals.tick()
+                advance(1)
+                val sw = shoal.southWest
+                assertTrue(fish.all { it.coords.x - sw.x in 0..4 && it.coords.z - sw.z in 0..4 })
+            }
+            assertTrue(fish.map { it.coords } != started)
+
+            deps.shoals.clear()
+            assertTrue(fish.none { it.isSlotAssigned })
         }
 
     /* Helpers */
@@ -254,7 +281,8 @@ class TrawlingTest {
         runTrawlingTest(saves) { deps ->
             val hold = netOfFishAtSea(deps.boats, deps.nets)
 
-            player.withProtectedAccess { logOut() }
+            player.ifOpenOverlay("interface.logout", "component.toplevel_osrs_stretch:side10")
+            player.ifButton(ServerCacheManager.fromComponent("component.logout:logout"))
             advanceUntil({ player.loggingOut }, timeoutTicks = 5)
 
             assertNull(deps.boats.boatOf(player))
@@ -402,6 +430,7 @@ class TrawlingTest {
             null,
             SailingScript::class,
             TrawlingScript::class,
+            LogoutTabScript::class,
             rootModule = rootModule,
         ) { deps ->
             deps.boats.sailable = SailableCheck { _, _, level -> level == 0 }
@@ -435,5 +464,6 @@ class TrawlingTest {
         const val NET = "loc.sailing_rope_trawling_net"
         val BOAT = BoatType.Skiff
         const val KRILL = "obj.raw_giant_krill"
+        const val HADDOCK = "obj.raw_haddock"
     }
 }
