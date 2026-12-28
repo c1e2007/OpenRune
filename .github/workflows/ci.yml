@@ -80,7 +80,16 @@ jobs:
           ./gradlew generateRsa
 
       - name: Compile and run tests
-        run: ./gradlew :api:net:test && ./gradlew assemble :content:skills:sailing:test :content:skills:sailing:integration :content:drops:test :content:quest:test :api:net:test :engine:game:test :or-cache:test --continue
+        run: |
+          (while sleep 15; do
+            for p in $(jcmd -l | grep GradleWorkerMain | cut -d" " -f1); do
+              echo "HEAP $(date +%T) $p $(jcmd $p GC.class_histogram 2>/dev/null | tail -1) max $(jcmd $p VM.flags 2>/dev/null | grep -oE "MaxHeapSize=[0-9]+")"
+            done
+          done) > /tmp/heap.log 2>&1 &
+          code=0
+          { ./gradlew :api:net:test && ./gradlew assemble :content:skills:sailing:test :content:skills:sailing:integration :content:drops:test :content:quest:test :api:net:test :engine:game:test :or-cache:test --continue; } || code=$?
+          cat /tmp/heap.log
+          exit $code
 
       - name: Prepare release bundle
         if: inputs.release_bundle
