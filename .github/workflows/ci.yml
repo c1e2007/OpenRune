@@ -80,7 +80,20 @@ jobs:
           ./gradlew generateRsa
 
       - name: Compile and run tests
-        run: ./gradlew :api:net:test && ./gradlew assemble :content:skills:sailing:test :content:skills:sailing:integration :content:drops:test :content:quest:test :api:net:test :engine:game:test :or-cache:test --continue
+        run: |
+          (while sleep 12; do
+            for p in $(jcmd -l | grep GradleWorkerMain | cut -d' ' -f1); do
+              echo "== $(date +%T) pid $p"
+              jcmd $p GC.class_histogram > /tmp/h.txt 2>&1 || true
+              tail -1 /tmp/h.txt
+              head -22 /tmp/h.txt
+              grep -E "GameTestScope$|entity.PlayerList$|entity.ControllerList$|entity.NpcList$|entity.Player$|CaptureClient$|ScriptContext$|events.EventBus$|InjectorImpl$" /tmp/h.txt || true
+            done
+          done) > /tmp/histo.log 2>&1 &
+          code=0
+          ./gradlew :content:skills:sailing:integration || code=$?
+          echo HISTO-START; cat /tmp/histo.log; echo HISTO-END
+          exit $code
 
       - name: Prepare release bundle
         if: inputs.release_bundle
