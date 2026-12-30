@@ -1251,6 +1251,7 @@ public class ProtectedAccess(
         strict: Boolean = true,
         cert: Boolean = false,
         uncert: Boolean = false,
+        untransform: Boolean = false,
         placehold: Boolean = false,
     ): TransactionResultList<InvObj> {
         return player.invTransfer(
@@ -1262,6 +1263,7 @@ public class ProtectedAccess(
             strict = strict,
             cert = cert,
             uncert = uncert,
+            untransform = untransform,
             placehold = placehold,
         )
     }
