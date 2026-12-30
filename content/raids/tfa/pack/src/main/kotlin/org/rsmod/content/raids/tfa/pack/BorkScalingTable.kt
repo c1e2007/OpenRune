@@ -10,13 +10,13 @@ object BorkScalingTable {
 
     private val ROWS =
         mapOf(
-            "dbrow.tfa_bork_scaling_2" to (1500 to 600),
-            "dbrow.tfa_bork_scaling_3" to (2180 to 870),
-            "dbrow.tfa_bork_scaling_4" to (2810 to 1120),
-            "dbrow.tfa_bork_scaling_5" to (3440 to 1370),
-            "dbrow.tfa_bork_scaling_6" to (4070 to 1630),
-            "dbrow.tfa_bork_scaling_7" to (4700 to 1880),
-            "dbrow.tfa_bork_scaling_8" to (5330 to 2130),
+            "dbrow.tfa_bork_scaling_2" to (1650 to 650),
+            "dbrow.tfa_bork_scaling_3" to (2400 to 950),
+            "dbrow.tfa_bork_scaling_4" to (3090 to 1220),
+            "dbrow.tfa_bork_scaling_5" to (3780 to 1490),
+            "dbrow.tfa_bork_scaling_6" to (4470 to 1780),
+            "dbrow.tfa_bork_scaling_7" to (5170 to 2050),
+            "dbrow.tfa_bork_scaling_8" to (5860 to 2320),
         )
 
     fun scaling() =

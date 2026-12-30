@@ -1,5 +1,6 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.api.player.output.mes
 import dev.openrune.types.MoveRestrict
 import dev.openrune.types.NpcMode
 import java.util.IdentityHashMap
@@ -50,7 +51,10 @@ internal class OcellusVine(private val deps: BossDeps) {
                 vine.hitpoints <= 0 || !vine.isSlotAssigned -> release(vine, victim)
                 ticksLeft <= 1 -> expire(boss, vine, victim)
                 else -> {
-                    if (victim.isSlotAssigned) victim.spotanim(IDLE_SPOT, slot = SPOT_SLOT)
+                    if (victim.isSlotAssigned) {
+                        victim.spotanim(IDLE_SPOT, slot = SPOT_SLOT)
+                        victim.mes("<col=ff0000>You've been rooted in place!</col>")
+                    }
                     watch(boss, vine, victim, ticksLeft - 1)
                 }
             }

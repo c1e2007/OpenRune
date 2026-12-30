@@ -1,5 +1,7 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.content.raids.tfa.raid.TfaRoom
+import org.rsmod.content.raids.tfa.raid.TfaClearTimes
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
@@ -8,7 +10,6 @@ import org.rsmod.api.bossbar.plugin.BossHpBarScript
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.bosses.runtime.BossExtensionRegistry
 import org.rsmod.api.instances.InstanceSession
-import org.rsmod.api.instances.timer.formatInstanceKillTime
 import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.output.mes
@@ -35,6 +36,7 @@ internal class OcellusFight(
     private val interactions: AiPlayerInteractions,
     energy: SpecialAttackEnergy,
     private val vault: TfaVault,
+    private val clearTimes: TfaClearTimes,
 ) : TfaFight {
     private val scope = BossExtensionRegistry()
     private val deps = sharedDeps.withExtensions(scope)
@@ -48,6 +50,7 @@ internal class OcellusFight(
         private set
 
     var dying = false
+    private val readied = HashSet<Long>()
     private var started = false
     private var startedAt = 0
     private var endedAt: Int? = null
@@ -80,12 +83,34 @@ internal class OcellusFight(
 
     fun ready(player: Player) {
         if (started || !boss.isSlotAssigned) return
-        start(boss, player, partySize = session.occupants.size.coerceAtLeast(1))
-        player.mes("Challenge started: Ocellus.")
+        val party = session.occupants.size.coerceAtLeast(1)
+        val first = readied.isEmpty()
+        readied += player.uuid ?: player.slotId.toLong()
+        val count = readied.size.coerceAtMost(party)
+        for (member in OcellusArena.players(boss, deps.playerList)) {
+            member.mes("$count/$party party members are now ready.")
+        }
+        if (count < party) {
+            player.mes(
+                "The challenge will begin once everyone else in your party has entered the arena " +
+                    "and is either ready or 2 minutes have passed since the first ready up."
+            )
+            if (first) deps.worldQueues.add(READY_TIMEOUT) { begin(player, party) }
+            return
+        }
+        begin(player, party)
+    }
+
+    private fun begin(player: Player, party: Int) {
+        if (started || !boss.isSlotAssigned) return
+        start(boss, player, party)
+        for (member in OcellusArena.players(boss, deps.playerList)) {
+            member.mes("Challenge started: Ocellus.")
+        }
     }
 
     fun startAtPhaseThree(player: Player): Boolean {
-        ready(player)
+        begin(player, session.occupants.size.coerceAtLeast(1))
         if (!started || !boss.isSlotAssigned) return false
         boss.vars[OcellusVarns.THRESHOLD] = OcellusVarns.SKIP_TO_PHASE_THREE
         return true
@@ -111,11 +136,7 @@ internal class OcellusFight(
         phaseTwo.playVictorySong(npc)
         val fighters = OcellusArena.players(npc, deps.playerList)
         vault.begin(fighters, npc.spawnCoords.translate(BLADE_DX, BLADE_DZ))
-        for (fighter in fighters) {
-            val precise = fighter.vars["varbit.option_precise_timing"] != 0
-            val duration = formatInstanceKillTime(ticks, precise)
-            fighter.mes("Challenge complete: Ocellus. Duration: <col=ef1020>$duration</col>")
-        }
+        clearTimes.challenge(fighters, TfaRoom.Ocellus, ticks)
         deps.worldQueues.add(HUD_FADE_DELAY) {
             for (fighter in fighters) hpBar.fadeOut(fighter)
             deps.worldQueues.add(HUD_HIDE_DELAY) { fighters.forEach(hpBar::onDeathClose) }
@@ -143,6 +164,7 @@ internal class OcellusFight(
 
     private companion object {
         const val CENTRE_DX = 1
+        const val READY_TIMEOUT = 200
         const val CENTRE_DZ = 4
         const val PHASE_THREE_OFFSET = 4
         const val BLADE_DX = -6

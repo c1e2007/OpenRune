@@ -118,7 +118,7 @@ internal class OcellusFinalAbilities {
         const val HYBRID_HIT_DELAY = 4
 
         // Spectator captures: 7 or 8 on every player but one, and 38-51 on those whose hit healed him.
-        val CURSES_HYBRID_BLOCKED_DAMAGE = 7..8
+        val CURSES_HYBRID_BLOCKED_DAMAGE = 5..10
         val CURSES_HYBRID_DAMAGE = 38..51
         const val DEFLECT_IN_SEQ = "seq.npc_ocellus_phase3_deflect_in"
         const val DEFLECT_LOOP_SEQ = "seq.npc_ocellus_phase3_deflect_loop"

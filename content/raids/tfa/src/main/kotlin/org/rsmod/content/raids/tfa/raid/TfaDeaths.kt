@@ -13,6 +13,7 @@ import org.rsmod.content.raids.tfa.party.TfaLobby
 import org.rsmod.content.raids.tfa.raid.encounter.bork.BorkEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.dreadnoth.DreadnothEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ezekiel.EzekielEncounter
+import org.rsmod.content.raids.tfa.raid.encounter.moia.MoiaEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.guardian.GuardianEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ocellus.OcellusEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.xarth.XarthEncounter
@@ -42,6 +43,7 @@ constructor(
     private val guardian: GuardianEncounter,
     private val bork: BorkEncounter,
     private val ezekiel: EzekielEncounter,
+    private val moia: MoiaEncounter,
     private val dreadnoth: DreadnothEncounter,
     private val xarth: XarthEncounter,
     private val ocellus: OcellusEncounter,
@@ -57,6 +59,7 @@ constructor(
         guardian.of(id)
             ?: bork.of(id)
             ?: ezekiel.of(id)
+            ?: moia.of(id)
             ?: dreadnoth.of(id)
             ?: xarth.of(id)
             ?: ocellus.of(id)

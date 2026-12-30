@@ -1,5 +1,9 @@
 package org.rsmod.content.raids.tfa.raid.encounter.xarth
 
+import org.rsmod.api.script.onNpcHit
+import dev.openrune.rscm.RSCMType
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.ServerCacheManager
 import dev.openrune.types.NpcMode
 import jakarta.inject.Inject
 import org.rsmod.api.bosses.dsl.*
@@ -30,7 +34,21 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
     BossPluginScript(deps) {
 
     override fun ScriptContext.startup() {
-        BossCombat.register(this, spec, deps, onHit = { fights.of(npc)?.updateBar() })
+        BossCombat.register(
+            this,
+            spec,
+            deps,
+            onHit = {
+                deps.worldRepo.soundArea(npc.coords, HIT_SOUND, radius = SOUND_RADIUS)
+                fights.of(npc)?.updateBar()
+            },
+        )
+        val corpse = ServerCacheManager.getNpc(CORPSE.asRSCM(RSCMType.NPC))
+        if (corpse != null) {
+            onNpcHit(corpse) {
+                deps.worldRepo.soundArea(npc.coords, CORPSE_HIT_SOUND, radius = SOUND_RADIUS)
+            }
+        }
     }
 
     override val spec: BossSpec =
@@ -95,6 +113,7 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
                                     hit {
                                         damage(0..XarthArena.MAGIC_MAX).roll()
                                         type(Magic)
+                                        penetration(MAGIC_PRAYER_LEAK)
                                         onHit(
                                             sequence(
                                                 setVarn(LAST_HIT, HitDamage),
@@ -113,6 +132,7 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
             val ranged =
                 sequence(
                     anim("seq.xarth_attack_ranged_01"),
+                    sound("synth.tfa_xarth_ranged_impact_01", radius = SOUND_RADIUS, delay = 120),
                     spotanim("spotanim.vfx_xarth_attack_ranged_spotanim_01", slot = 2),
                     onEach(
                         nearestPlayer(arena),
@@ -160,11 +180,65 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
             val rangedOrMelee =
                 whenever(Condition.Custom { npc, _ -> closestWithinReach(npc) }, melee, ranged)
 
+            val magicOrMelee =
+                whenever(
+                    Condition.Custom { npc, _ ->
+                        closestWithinReach(npc) && deps.random.of(PHASE_ONE_MELEE_ONE_IN) == 0
+                    },
+                    melee,
+                    magic,
+                )
+
             // ---- searing AoE --------------------------------------------------------------------
+
+            val extraBalls =
+                onTiles(
+                    customTiles(arena) { npc, _, random ->
+                        XarthArena.extraBallTiles(npc.spawnCoords, deps.playerList, random)
+                    },
+                    sequence(
+                        mapSpotanim(
+                            "spotanim.gargboss_debris_shadow_90",
+                            CurrentTile,
+                            delay = AOE_SHADOW_DELAY,
+                        ),
+                        projectile(
+                            spotanim = "spotanim.vfx_xarth_aoe_projanim_01",
+                            config =
+                                ProjectileConfig.fixed(
+                                    PROJ_START_HEIGHT,
+                                    AOE_END_HEIGHT,
+                                    AOE_DELAY,
+                                    FLIGHT,
+                                    AOE_ANGLE,
+                                    AOE_PROGRESS,
+                                ),
+                            target = CurrentTile,
+                            impactLead = 1,
+                            onImpact =
+                                sequence(
+                                    mapSpotanim("spotanim.vfx_xarth_aoe_hitanim_01", ImpactTile),
+                                    onEach(
+                                        playersOn(ImpactTile),
+                                        sequence(
+                                            hit {
+                                                damage(XarthArena.AOE_MIN..XarthArena.AOE_MAX)
+                                                    .roll()
+                                                type(Typeless)
+                                                hazard()
+                                            },
+                                            external("xarth.ignite"),
+                                        ),
+                                    ),
+                                ),
+                        ),
+                    ),
+                )
 
             val aoe =
                 sequence(
                     anim("seq.xarth_attack_aoe_01"),
+                    extraBalls,
                     onEach(
                         playersIn(arena),
                         parallel(
@@ -351,11 +425,11 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
             ability(
                 "p1_cycle",
                 sequence(
-                    magic,
-                    after(MAGIC_GAP, magic),
-                    after(MAGIC_GAP * 2, magic),
-                    after(MAGIC_GAP * 3, magic),
-                    after(MAGIC_GAP * 4, magic),
+                    magicOrMelee,
+                    after(MAGIC_GAP, magicOrMelee),
+                    after(MAGIC_GAP * 2, magicOrMelee),
+                    after(MAGIC_GAP * 3, magicOrMelee),
+                    after(MAGIC_GAP * 4, magicOrMelee),
                     after(AOE_AT, aoe),
                     after(BLAST_AT, blast(waveLanding)),
                     nextAttackIn(P1_CYCLE),
@@ -395,7 +469,7 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
                             config =
                                 ProjectileConfig.fixed(
                                     PROJ_START_HEIGHT,
-                                    PROJ_END_HEIGHT,
+                                    CORPSE_END_HEIGHT,
                                     MAGIC_DELAY,
                                     FLIGHT,
                                     MAGIC_ANGLE,
@@ -527,6 +601,7 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
             val corpseDie =
                 sequence(
                     lockMovement(),
+                    say("Argh!"),
                     anim("seq.xarth_corpse_death_01"),
                     spotanim("spotanim.vfx_xarth_corpse_death_01"),
                     spotanim("spotanim.vfx_xarth_corpse_walk_doused_01", slot = 2),
@@ -594,6 +669,12 @@ class XarthBoss @Inject constructor(deps: BossDeps, private val fights: XarthEnc
 
         const val PROJ_START_HEIGHT = 470
         const val PROJ_END_HEIGHT = 120
+        const val CORPSE_END_HEIGHT = 50
+        const val MAGIC_PRAYER_LEAK = 40
+        const val PHASE_ONE_MELEE_ONE_IN = 5
+        const val SOUND_RADIUS = 25
+        const val HIT_SOUND = "synth.tfa_xarth_defend_vox_02"
+        const val CORPSE_HIT_SOUND = "synth.tfa_xarth_corpse_defend_01"
         const val AOE_END_HEIGHT = 0
         const val FLIGHT = 60
         const val MAGIC_DELAY = 30

@@ -9,7 +9,6 @@ import org.rsmod.api.bosses.runtime.adoptOwnedNpc
 import org.rsmod.api.bosses.runtime.runAbility
 import org.rsmod.api.bosses.runtime.spawnOwnedLoc
 import org.rsmod.api.instances.InstanceSession
-import org.rsmod.api.instances.timer.formatInstanceKillTime
 import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.hit.queueHit
@@ -262,11 +261,6 @@ internal class BorkFight(
         val now = deps.mapClock.cycle
         endedAt = now
         boss.vars[DONE] = 1
-        for (fighter in fighters()) {
-            val precise = fighter.vars["varbit.option_precise_timing"] != 0
-            val duration = formatInstanceKillTime(now - startedAt, precise)
-            fighter.mes("Challenge complete: Bork. Duration: <col=ef1020>$duration</col>")
-        }
         closeBar()
         playVictorySong()
         events.publish(TfaRoomCleared(session.id, "bork"))

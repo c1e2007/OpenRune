@@ -1,5 +1,7 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ezekiel
 
+import org.rsmod.api.player.vars.intVarBit
+import org.rsmod.api.config.refs.done.hitmark_groups
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
@@ -15,7 +17,6 @@ import org.rsmod.api.bosses.runtime.clearOwnedLocs
 import org.rsmod.api.bosses.runtime.runAbility
 import org.rsmod.api.bosses.runtime.spawnOwnedLoc
 import org.rsmod.api.instances.InstanceSession
-import org.rsmod.api.instances.timer.formatInstanceKillTime
 import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.heal
 import org.rsmod.api.npc.interact.AiPlayerInteractions
@@ -71,6 +72,7 @@ internal class EzekielFight(
     private val fence = ArrayList<Npc>()
     private val finaleSwords = ArrayList<Pair<Npc, FinaleSword>>()
     private var deathSword: Npc? = null
+    private val bleeding = HashSet<Player>()
     private val barOpened = HashSet<Player>()
     private var barClosed = false
     private var started = false
@@ -166,7 +168,7 @@ internal class EzekielFight(
     private fun raiseSwords() {
         if (!active()) return
         val pattern = EzekielArena.patterns { deps.random.of(it) }
-        boss.say(pattern.line)
+        boss.say(EzekielArena.SWORD_LINES[deps.random.of(EzekielArena.SWORD_LINES.size)])
         val raised = pattern.swords.mapNotNull(::spawnSword)
         if (raised.isEmpty()) return
         var flown = 0
@@ -232,11 +234,33 @@ internal class EzekielFight(
             if (!EzekielArena.inLane(sword.start, side, player.coords)) continue
             val damage = deps.random.of(max / 2, max)
             player.queueHit(boss, 1, HitType.Typeless, damage, modifier = deps.playerHitModifier)
+            bleed(player)
         }
         deps.worldQueues.add(SWORD_GONE_TICKS) { removeSword(sword) }
         val crossed = EzekielArena.laneCrosses(sword.start, side, boss.coords)
         if (crossed) runOnTank("sword_strike")
         return crossed
+    }
+
+    /** Two damage at 3, 6, 11 and 16 ticks after a sword lands; a new hit does not restack it. */
+    private fun bleed(player: Player) {
+        if (!bleeding.add(player)) return
+        player.mes("<col=ff9040>You have started bleeding!</col>")
+        for (tick in BLEED_TICKS) {
+            deps.worldQueues.add(tick) {
+                if (tick == BLEED_TICKS.last()) bleeding -= player
+                if (!active() || player !in fighters()) return@add
+                val damage = EzekielArena.BLEED_HITS_DAMAGE
+                player.queueHit(
+                    boss,
+                    1,
+                    HitType.Typeless,
+                    damage,
+                    deps.playerHitModifier,
+                    hitmark_groups.bleed,
+                )
+            }
+        }
     }
 
     private fun removeSword(sword: Sword) {
@@ -337,25 +361,19 @@ internal class EzekielFight(
             delay = FINALE_CAST_DELAY,
             radius = SOUND_RADIUS,
         )
+        val north = deps.random.of(EzekielArena.NORTH_FLASH_ONE_IN) == 0
         val order = finaleSwords.indices.shuffled()
         for ((step, open) in order.withIndex()) {
-            for ((index, entry) in finaleSwords.withIndex()) {
-                if (index == open) continue
-                val (npc, def) = entry
-                npc.spotanim(
-                    def.telegraph,
-                    delay = STEP_CYCLES * step,
-                    slot = step,
-                )
-                deps.worldRepo.soundArea(
-                    npc.coords,
-                    def.synth,
-                    delay = STEP_CYCLES * step,
-                    radius = SOUND_RADIUS,
-                )
-            }
-            val safe = origin.translate(EzekielArena.PEN_NE_DX, finaleSwords[open].second.safeRow)
-            val struck = EzekielArena.penTiles(origin).filter { it != safe }
+            val safeOffsets =
+                if (north) {
+                    flashNorth(open, step)
+                    EzekielArena.NORTH_FLASHES[open].safe
+                } else {
+                    flashSwords(open, step)
+                    finaleSwords[open].second.safe
+                }
+            val safe = safeOffsets.map { (x, z) -> origin.translate(x, z) }.toSet()
+            val struck = EzekielArena.penTiles(origin).filter { it !in safe }
             val delay = IMPACT_DELAYS[step]
             for (tile in struck) {
                 val spot = if ((tile.x + tile.z) % 2 != 0) IMPACT_MEDIUM else IMPACT_SMALL
@@ -375,7 +393,15 @@ internal class EzekielFight(
                 if (finished || !boss.isSlotAssigned || boss.vars[DEAD] != 0) return@add
                 for (player in fighters()) {
                     if (player.coords !in struck) continue
-                    val damage = deps.random.of(EzekielArena.BARRAGE_MIN, EzekielArena.BARRAGE_MAX)
+                    val damage =
+                        if (player.protectFromMagic == 1) {
+                            deps.random.of(
+                                EzekielArena.BARRAGE_PRAYED_MIN,
+                                EzekielArena.BARRAGE_PRAYED_MAX,
+                            )
+                        } else {
+                            deps.random.of(EzekielArena.BARRAGE_MIN, EzekielArena.BARRAGE_MAX)
+                        }
                     player.queueHit(
                         boss,
                         1,
@@ -385,6 +411,38 @@ internal class EzekielFight(
                     )
                 }
             }
+        }
+    }
+
+    private fun flashSwords(open: Int, step: Int) {
+        for ((index, entry) in finaleSwords.withIndex()) {
+            if (index == open) continue
+            val (npc, def) = entry
+            npc.spotanim(def.telegraph, delay = STEP_CYCLES * step, slot = step)
+            deps.worldRepo.soundArea(
+                npc.coords,
+                def.synth,
+                delay = STEP_CYCLES * step,
+                radius = SOUND_RADIUS,
+            )
+        }
+    }
+
+    private fun flashNorth(open: Int, step: Int) {
+        for ((index, flash) in EzekielArena.NORTH_FLASHES.withIndex()) {
+            if (index == open) continue
+            val tile = origin.translate(flash.dx, flash.dz)
+            deps.worldRepo.spotanimMap(
+                SpotanimType(flash.telegraph.asRSCM(RSCMType.SPOTANIM)),
+                tile,
+                delay = STEP_CYCLES * step,
+            )
+            deps.worldRepo.soundArea(
+                tile,
+                flash.synth,
+                delay = STEP_CYCLES * step,
+                radius = SOUND_RADIUS,
+            )
         }
     }
 
@@ -468,11 +526,6 @@ internal class EzekielFight(
         val now = deps.mapClock.cycle
         endedAt = now
         boss.vars[DONE] = 1
-        for (fighter in fighters()) {
-            val precise = fighter.vars["varbit.option_precise_timing"] != 0
-            val duration = formatInstanceKillTime(now - startedAt, precise)
-            fighter.mes("Challenge complete: Ezekiel. Duration: <col=ef1020>$duration</col>")
-        }
         closeBar()
         for (npc in fence + finaleSwords.map { it.first }) {
             if (npc.isSlotAssigned) deps.npcRepo.del(npc, Int.MAX_VALUE)
@@ -500,6 +553,8 @@ internal class EzekielFight(
         }
 
     private companion object {
+        val Player.protectFromMagic by intVarBit("varbit.prayer_protectfrommagic")
+
         const val BOSS = "npc.tfa_ezekiel"
         const val SWORD = "npc.tfa_ezekiel_sword"
         const val FENCE_NPC = "npc.tfa_ezekiel_sword_noop"
@@ -546,6 +601,7 @@ internal class EzekielFight(
         const val TIMER_CYCLES = 390
         const val SWORD_GONE_TICKS = 2
         const val FINALE_SWORDS_AFTER = 2
+        val BLEED_TICKS = intArrayOf(3, 6, 11, 16)
         const val FIRST_BARRAGE_AFTER = 6
         const val BARRAGE_PERIOD = 11
         const val STEP_CYCLES = 30

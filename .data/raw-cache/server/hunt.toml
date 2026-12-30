@@ -80,7 +80,7 @@ checkNotCombatSelf = 1
 findNewMode = "ApPlayer2"
 
 [[hunt]]
-id = "stalk.tfa_jelly"
+id = "hunt.tfa_jelly"
 type = "Player"
 findKeepHunting = true
 findNewMode = "OpPlayer2"

@@ -1,0 +1,48 @@
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_guardian"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_bork"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_ezekiel"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_moia"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_dreadnoth"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_xarth"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_ocellus"
+scope = "Perm"
+transmit = "Never"
+
+[[varp]]
+isServerOnly = true
+id = "varp.tfa_pb_raid"
+scope = "Perm"
+transmit = "Never"
+

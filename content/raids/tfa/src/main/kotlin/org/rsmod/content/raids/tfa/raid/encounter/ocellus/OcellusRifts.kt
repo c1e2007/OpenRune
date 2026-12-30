@@ -1,5 +1,6 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.api.player.output.mes
 import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
@@ -88,7 +89,8 @@ internal class OcellusRifts(private val deps: BossDeps) {
         if (kind == Kind.Rift) {
             for (old in alive.toList()) remove(old)
         }
-        val count = minOf(COUNT + opened++, kind.maxCount)
+        val first = if (kind == Kind.Rift) FINAL_FIRST_COUNT else COUNT
+        val count = minOf(first + if (kind == Kind.Rift) opened++ else 0, kind.maxCount)
         for (tile in pickTiles(boss, count)) {
             val npc = Npc(kind.npc, tile)
             npc.moveRestrict = MoveRestrict.NoMove
@@ -201,6 +203,13 @@ internal class OcellusRifts(private val deps: BossDeps) {
         val killer = rift.npc.findHero(deps.playerList)
         alive.remove(rift)
         if (killer == null || !killer.isValidTarget()) return
+        val name =
+            when (rift.kind) {
+                Kind.Siphon -> "siphon"
+                Kind.Augmenter -> "augmenter"
+                Kind.Rift -> "rift"
+            }
+        killer.mes("<col=a53fff>Destroying the void $name empowers you!</col>")
         when (rift.kind) {
             Kind.Siphon -> killer.statHeal(HITPOINTS, SIPHON_KILL_HEAL, 0)
             Kind.Augmenter -> {
@@ -228,8 +237,9 @@ internal class OcellusRifts(private val deps: BossDeps) {
         private const val FORCED_RANGED = 2
         private const val FORCED_MAGIC = 4
 
-        private const val COUNT = 2
-        private const val RIFT_MAX_COUNT = 4
+        private const val COUNT = 1
+        private const val FINAL_FIRST_COUNT = 2
+        private const val RIFT_MAX_COUNT = 5
         private const val MIN_DISTANCE = 3
         private const val REACH = 12
         private const val BLOCKED = CollisionFlag.BLOCK_WALK or CollisionFlag.LOC

@@ -83,6 +83,10 @@ constructor(private val charges: CombatChargeManager, private val objCharges: Ob
             }
 
             type.attackDelay?.let { manager.setNextAttackDelay(this, it) }
+            val buffed = type.storesFlow && ZoryasFlow.spend(this)
+            if (buffed) {
+                manager.setNextAttackDelay(this, ZoryasFlow.BUFFED_DELAY)
+            }
 
             val spell = type.spell
             anim(spell.anim)
@@ -91,12 +95,20 @@ constructor(private val charges: CombatChargeManager, private val objCharges: Ob
             val proj = manager.spawnProjectile(this, target, spell.projectile, spell.projanim)
             val (serverDelay, clientDelay) = proj.durations
 
-            val splash = !type.alwaysHits && manager.rollStaffSplash(this, target, attack)
+            val splash =
+                when {
+                    type.alwaysHits -> false
+                    buffed ->
+                        !manager.rollStaffAccuracy(this, target, attack, ZoryasFlow.ACCURACY)
+                    else -> manager.rollStaffSplash(this, target, attack)
+                }
             if (splash) {
                 manager.playSplashFx(this, target, clientDelay, spell.castSound, SOUND_RADIUS)
                 manager.queueSplashHit(this, target, clientDelay, serverDelay)
             } else {
-                var damage = manager.rollStaffMaxHit(this, target, type.maxHit(player.magicLvl))
+                val boost = if (buffed) ZoryasFlow.DAMAGE else 1.0
+                var damage =
+                    manager.rollStaffMaxHit(this, target, type.maxHit(player.magicLvl), boost)
                 val leech = type.lifeLeech && random.randomBoolean(LEECH_ODDS)
                 if (leech) {
                     damage += LEECH_BONUS_DAMAGE

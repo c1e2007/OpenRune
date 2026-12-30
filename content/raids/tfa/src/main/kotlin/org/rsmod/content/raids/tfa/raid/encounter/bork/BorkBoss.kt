@@ -258,7 +258,7 @@ constructor(deps: BossDeps, private val fights: BorkEncounter) : BossPluginScrip
                         whenever(alive(), run("daze")),
                         after(2, whenever(alive(), run("stomp_missed"))),
                     ),
-                    after(CYCLE_GAP, run("pick_cycle")),
+                    switch(TEMPO, BorkArena.SPACING.map { after(CYCLE_GAP + it, run("pick_cycle")) }),
                 )
 
             val ball =
@@ -699,7 +699,7 @@ constructor(deps: BossDeps, private val fights: BorkEncounter) : BossPluginScrip
         const val BALL_SOUND_DELAY = 15
         const val FRENZY_FLIGHT = 90
 
-        const val CYCLE_GAP = 39
+        const val CYCLE_GAP = 33
         const val DAZE_TICKS = 14
         const val STOMP_WAVE_GAP = 3
         const val STOMP_OUT = 8

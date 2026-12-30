@@ -1,5 +1,7 @@
 package org.rsmod.content.raids.tfa.raid
 
+import org.rsmod.events.EventBus
+import org.rsmod.api.player.cinematic.Cinematic
 import jakarta.inject.Inject
 import org.rsmod.annotations.InternalApi
 import org.rsmod.api.instances.InstanceId
@@ -26,6 +28,7 @@ import org.rsmod.content.raids.tfa.raid.encounter.bork.BorkEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.dreadnoth.DreadnothEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ezekiel.EzekielEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.guardian.GuardianEncounter
+import org.rsmod.content.raids.tfa.raid.encounter.moia.MoiaEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ocellus.OcellusEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.xarth.XarthEncounter
 import org.rsmod.content.raids.tfa.raid.nexus.TfaNexus
@@ -74,9 +77,12 @@ constructor(
     private val guardian: GuardianEncounter,
     private val bork: BorkEncounter,
     private val ezekiel: EzekielEncounter,
+    private val moia: MoiaEncounter,
     private val dreadnoth: DreadnothEncounter,
     private val xarth: XarthEncounter,
     private val ocellus: OcellusEncounter,
+    private val clearTimes: TfaClearTimes,
+    private val eventBus: EventBus,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         operationMap.register(TfaSupplyShopOperations.CURRENCY, supplyOperations)
@@ -114,6 +120,7 @@ constructor(
         val raid = raids.of(party) ?: return
         val session = manager.sessionForId(id) ?: return
         val room = TfaRoom.byKey(key) ?: return
+        deaths.fight(id)?.elapsedTicks?.let { clearTimes.challenge(inside(raid, id), room, it) }
         // Captured: everyone, the dead too, back to full hitpoints and prayer.
         for (player in inside(raid, id)) {
             reviveIfDead(raid, player, session, room)
@@ -142,7 +149,7 @@ constructor(
         PathingEntityCommon.telejump(player, collision, arrival)
     }
 
-    /** The Alliance Navigator fades in three ticks after the boss falls (captured). */
+    /** The Alliance Navigator fades in the tick after the boss falls (captured). */
     private fun callNavigator(id: InstanceId, tile: CoordGrid) {
         val session = manager.sessionForId(id) ?: return
         val at = manager.resolveCoord(session, tile) ?: return
@@ -169,6 +176,11 @@ constructor(
         val room = TfaRoom.behind(section, side)
         if (!room.built) {
             mes(SEALED)
+            return
+        }
+        val leader = raid.party.leader
+        if (raid.path[section] == null && leader !== player && leader in inside(raid, session.id)) {
+            mes("Your leader, ${leader?.displayName}, must go first.")
             return
         }
         if (!quick && !choice2("Yes.", true, "No.", false, title = "Enter this chamber?")) return
@@ -244,7 +256,30 @@ constructor(
     private fun inside(raid: TfaRaid, id: InstanceId): List<Player> =
         raid.party.members.filter { manager.sessionForPlayer(it)?.id == id }
 
+    /** The screen fades out, the party moves three ticks later, then it fades back in. */
     private fun moveParty(raid: TfaRaid, from: InstanceId, room: TfaRoom) {
+        if (raid.moving) return
+        raid.moving = true
+        val fading = inside(raid, from)
+        for (player in fading) fade(player, CLEAR, OPAQUE)
+        worldQueues.add(FADE_OUT_TICKS) {
+            raid.moving = false
+            if (!raid.wiping && raid.roomId == from) changeRoom(raid, from, room)
+            worldQueues.add(FADE_IN_TICKS) {
+                val online = fading.filter { it.isSlotAssigned }
+                for (player in online) fade(player, OPAQUE, CLEAR)
+                worldQueues.add(FADE_IN_TICKS) {
+                    for (player in online) Cinematic.closeFadeOverlay(player, eventBus)
+                }
+            }
+        }
+    }
+
+    private fun fade(player: Player, start: Int, end: Int) {
+        Cinematic.fadeOverlay(player, 0, start, 0, end, FADE_CYCLES, eventBus)
+    }
+
+    private fun changeRoom(raid: TfaRaid, from: InstanceId, room: TfaRoom) {
         val party = raid.party
         val inside = inside(raid, from)
         if (inside.isEmpty()) return
@@ -302,6 +337,8 @@ constructor(
                 (bork.open(owner) as? BorkEncounter.Opened.Room)?.let { it.fight to it.enter }
             TfaRoom.Ezekiel ->
                 (ezekiel.open(owner) as? EzekielEncounter.Opened.Room)?.let { it.fight to it.enter }
+            TfaRoom.Moia ->
+                (moia.open(owner) as? MoiaEncounter.Opened.Room)?.let { it.fight to it.enter }
             TfaRoom.Dreadnoth ->
                 (dreadnoth.open(owner) as? DreadnothEncounter.Opened.Room)?.let {
                     it.fight to it.enter
@@ -320,7 +357,12 @@ constructor(
 
     private companion object {
         const val NAVIGATOR = "npc.tfa_room_navigator"
-        const val NAVIGATOR_DELAY = 3
+        const val NAVIGATOR_DELAY = 1
+        const val FADE_OUT_TICKS = 3
+        const val FADE_IN_TICKS = 2
+        const val FADE_CYCLES = 50
+        const val OPAQUE = 0
+        const val CLEAR = 255
 
         const val NOT_OPEN = "That way isn't open yet."
         const val OTHER_SIDE = "Your party has already gone the other way."

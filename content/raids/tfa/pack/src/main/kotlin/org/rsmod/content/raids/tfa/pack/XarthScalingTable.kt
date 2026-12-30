@@ -9,13 +9,13 @@ object XarthScalingTable {
 
     private val ROWS =
         mapOf(
-            "dbrow.tfa_xarth_scaling_2" to 2600,
-            "dbrow.tfa_xarth_scaling_3" to 3770,
-            "dbrow.tfa_xarth_scaling_4" to 4860,
-            "dbrow.tfa_xarth_scaling_5" to 5950,
-            "dbrow.tfa_xarth_scaling_6" to 7050,
-            "dbrow.tfa_xarth_scaling_7" to 8140,
-            "dbrow.tfa_xarth_scaling_8" to 9230,
+            "dbrow.tfa_xarth_scaling_2" to 2450,
+            "dbrow.tfa_xarth_scaling_3" to 3550,
+            "dbrow.tfa_xarth_scaling_4" to 4580,
+            "dbrow.tfa_xarth_scaling_5" to 5610,
+            "dbrow.tfa_xarth_scaling_6" to 6640,
+            "dbrow.tfa_xarth_scaling_7" to 7670,
+            "dbrow.tfa_xarth_scaling_8" to 8690,
         )
 
     fun scaling() =

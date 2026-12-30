@@ -25,6 +25,10 @@ internal enum class TfaSide {
 internal class TfaRaid(val party: RaidParty<TfaPartySettings>) {
     var room: TfaRoom = TfaRoom.Guardian
     var roomId: InstanceId? = null
+    var startedAt = 0
+
+    /** A room change is on its way behind the faded screen; further clicks wait. */
+    var moving = false
 
     /** Sections won past the Guardian (0-3); the Ocellus door opens at 3. */
     var cleared = 0

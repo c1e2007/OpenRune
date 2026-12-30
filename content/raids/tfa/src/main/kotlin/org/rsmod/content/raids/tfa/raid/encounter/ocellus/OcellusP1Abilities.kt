@@ -134,7 +134,9 @@ internal class OcellusP1Abilities {
                 gap = CHARGE_GAP,
                 effect = sequence(anim(CHARGE_SEQ), external(OcellusTendrils.CORNER)),
             ),
-            wait(CORNER_EXPLODE - (CORNER_CHARGES - 1) * CHARGE_GAP),
+            wait(CORNER_EXPLODE - (CORNER_CHARGES - 1) * CHARGE_GAP - EXPLODE_WARNING),
+            oneOf(say("Unworthy..."), say("Pointless..."), say("You... fail...")),
+            wait(EXPLODE_WARNING),
             explode(),
             wait(EXPLODE_TO_MOVE),
             switch(CORNER, OcellusArena.CORNERS.indices.map { setVarn(CORNER, nextCorner(it)) }),
@@ -196,7 +198,9 @@ internal class OcellusP1Abilities {
             interrupt(),
             transitionTo(BROKEN),
             dropProtection(),
-            whenever(atCentre, Effect.NoOp, otherwise = teleportToCentre()),
+            say("You... will disappear..."),
+            whenever(atCentre, Effect.NoOp, otherwise = teleportToCentre(SHIELD_TELEPORT_TICKS)),
+            wait(SHIELD_SETTLE_TICKS),
             anim("seq.npc_ocellus_phase1_transformation"),
             wait(TRANSFORM_TO_P2),
             spotanim("spotanim.vfx_ocellus_p1_to_p2_transformation", slot = TELEPORT_SPOT_SLOT),
@@ -217,12 +221,12 @@ internal class OcellusP1Abilities {
     fun dropProtection(): Effect =
         sequence(clearHeadIcon(HEADICON_SLOT), setVarn(IMMUNE_MELEE, 0))
 
-    private fun teleportToCentre(): Effect =
+    private fun teleportToCentre(ticks: Int = TELEPORT_TICKS): Effect =
         sequence(
             anim("seq.npc_ocellus_phase1_teleport_out"),
             spotanim("spotanim.vfx_ocellus_p1_teleport_out", slot = TELEPORT_SPOT_SLOT),
             transparency(FADE_OUT_START, FADE_OUT_END, from = OPAQUE, to = INVISIBLE),
-            wait(TELEPORT_TICKS),
+            wait(ticks),
             teleport(OcellusArena.CENTRE),
             anim("seq.npc_ocellus_phase1_teleport_in"),
             spotanim("spotanim.vfx_ocellus_p1_teleport_in", slot = TELEPORT_SPOT_SLOT),
@@ -320,6 +324,9 @@ internal class OcellusP1Abilities {
         const val CAST_CLOSED = 1
         const val CAST_OPEN = 2
         const val TELEPORT_TICKS = 4
+        const val SHIELD_TELEPORT_TICKS = 3
+        const val SHIELD_SETTLE_TICKS = 2
+        const val EXPLODE_WARNING = 3
         const val TRANSFORM_TO_P2 = 7
         const val FADE_OUT_START = 30
         const val FADE_OUT_END = 45

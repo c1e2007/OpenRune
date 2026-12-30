@@ -94,7 +94,15 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
                 whenever(
                     Condition.Custom { _, player -> player != null && spin.isProtected(player) },
                     prayed,
-                    otherwise = unprayed,
+                    otherwise =
+                        sequence(
+                            unprayed,
+                            disablePrayers(overheadsOnly = true),
+                            message(
+                                "Ocellus disrupts your concentration, severing your prayer!",
+                                CurrentTarget,
+                            ),
+                        ),
                 ),
             )
         fun spin(index: Int): Effect {
@@ -145,7 +153,11 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
                 falling,
                 sequence(
                     wait(out + DEBRIS_RECOVERY),
-                    say("Your panic... is futile..."),
+                    oneOf(
+                        say("The void... will take you..."),
+                        say("Await... the void..."),
+                        say("Your panic... is futile..."),
+                    ),
                     nextAttackIn(0),
                     unlockMovement(),
                 ),
@@ -325,7 +337,7 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
     private fun shadowSlash(): Effect {
         val strike =
             hit {
-                damage(Fixed(SLASH_DAMAGE))
+                damage(SLASH_DAMAGE).roll()
                 type(HitType.Typeless)
                 hazard()
             }
@@ -354,7 +366,7 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
     private fun insolence(): Effect {
         val strike =
             hit {
-                damage(Fixed(INSOLENCE_DAMAGE))
+                damage(INSOLENCE_DAMAGE).roll()
                 type(HitType.Typeless)
                 hazard()
             }
@@ -422,8 +434,7 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
             )
         const val DEBRIS_TILES = "debris"
 
-        // PLACEHOLDER: an estimate; no source for the real figure.
-        val DEBRIS_DAMAGE = 35..55
+        val DEBRIS_DAMAGE = 15..27
         const val DEBRIS_MARKS_SHORT = 3
         const val DEBRIS_MARKS_LOOPED = 6
         const val DEBRIS_FALL = 5
@@ -483,7 +494,7 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
         const val INSOLENCE_CAST_TO_SWEEP = 3
         const val INSOLENCE_SWEEP_DELAY = 2
         const val INSOLENCE_RECOVERY = 4
-        const val INSOLENCE_DAMAGE = 43
+        val INSOLENCE_DAMAGE = 38..47
         const val MELEE_BASIC_SEQ = "seq.npc_ocellus_phase3_melee_basic"
         const val MELEE_SWING_GAP = 3
         const val SLASH_RECOVERY = 2
@@ -502,6 +513,6 @@ internal class OcellusAttacks(private val deps: BossDeps, private val spin: Ocel
         val SPREAD_DAMAGE = 20..22
         const val SLASH_SEQ = "seq.npc_ocellus_phase3_melee_slash"
         const val SLASH_SPOT = "spotanim.vfx_ocellus_p3_shadow_slash_spotanim01"
-        const val SLASH_DAMAGE = 27
+        val SLASH_DAMAGE = 25..28
     }
 }

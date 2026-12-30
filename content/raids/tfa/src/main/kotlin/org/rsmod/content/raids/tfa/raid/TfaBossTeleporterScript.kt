@@ -6,6 +6,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.script.onOpLoc1
 import org.rsmod.content.raids.tfa.raid.encounter.bork.BorkEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ezekiel.EzekielEncounter
+import org.rsmod.content.raids.tfa.raid.encounter.moia.MoiaEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.xarth.XarthEncounter
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -17,9 +18,22 @@ constructor(
     private val bork: BorkEncounter,
     private val xarth: XarthEncounter,
     private val ezekiel: EzekielEncounter,
+    private val moia: MoiaEncounter,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         onOpLoc1("loc.tfa_boss_teleporter") { touch() }
+        onOpLoc1("loc.tfa_teleporter_moia") { touchMoia() }
+    }
+
+    private suspend fun ProtectedAccess.touchMoia() {
+        val fight = moia.at(player.coords) ?: return
+        if (fight.elapsedTicks != null) {
+            mes("Your party has already started the challenge. You can't join them now.")
+            return
+        }
+        if (!choice2("Yes.", true, "No.", false, title = "Begin the challenge?")) return
+        telejump(fight.arenaEntry(), TeleportType.Exempt)
+        fight.ready(player)
     }
 
     private suspend fun ProtectedAccess.touch() {

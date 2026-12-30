@@ -64,7 +64,7 @@ internal object XarthArena {
     const val WAVE_PARTIAL_MAX = 9
 
     const val CORPSE_HP = 62
-    const val HEAL_THRESHOLD = 150
+    const val HEAL_THRESHOLD = 92
     const val BLAST_PAUSE = 10
     const val BIG_TEAM = 5
     const val SMALL_MAGICS = 2
@@ -309,6 +309,28 @@ internal object XarthArena {
             val onEdgeZ = dz == ARENA_SW_DZ || dz == ARENA_NE_DZ
             (onEdgeX || onEdgeZ) && !(onEdgeX && onEdgeZ)
         }
+
+    /** The fireballs thrown besides each player's own: tiles on or beside a player. */
+    fun extraBallTiles(
+        origin: CoordGrid,
+        playerList: PlayerList,
+        random: GameRandom,
+    ): List<CoordGrid> {
+        val fighters = players(origin, playerList)
+        if (fighters.size < 2) return emptyList()
+        val count =
+            if (fighters.size == 2) random.of(0, 1)
+            else random.of(fighters.size - 2, fighters.size - 1)
+        val free =
+            fighters
+                .flatMap { player ->
+                    (-1..1).flatMap { dx -> (-1..1).map { player.coords.translate(dx, it) } }
+                }
+                .distinct()
+                .filter { tile -> inArena(origin, tile) && fighters.none { it.coords == tile } }
+                .toMutableList()
+        return List(minOf(count, free.size)) { free.removeAt(random.of(free.size)) }
+    }
 
     fun edgeTile(origin: CoordGrid, random: GameRandom): CoordGrid {
         val edge = perimeter(origin)

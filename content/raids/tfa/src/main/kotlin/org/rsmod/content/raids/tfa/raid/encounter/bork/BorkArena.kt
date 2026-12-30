@@ -46,7 +46,7 @@ internal object BorkArena {
     const val NAPALM_BORK_MAX = 30
     const val OIL_MIN = 6
     const val OIL_MAX = 7
-    const val BURN_HIT = 2
+    const val BURN_HIT = 1
     const val BALL_MAX = 40
     const val ENRAGED_GONG_MAX = 35
 
@@ -166,8 +166,8 @@ internal object BorkArena {
             return true
         }
         val sources =
-            listOf(1.0, 3.0).flatMap { ox ->
-                listOf(1.0, 3.0).map { oz -> (npc.coords.x + ox) to (npc.coords.z + oz) }
+            listOf(1.5, 2.5).flatMap { ox ->
+                listOf(1.5, 2.5).map { oz -> (npc.coords.x + ox) to (npc.coords.z + oz) }
             }
         val near = SHADOW_INSET
         val far = 1 - SHADOW_INSET

@@ -59,7 +59,16 @@ internal enum class TfaRoom(
         section = 2,
         side = TfaSide.East,
     ),
-    Moia(key = "moia", built = false, arrival = null, section = 2, side = TfaSide.West),
+    Moia(
+        key = "moia",
+        built = true,
+        arrival = CoordGrid(4080, 5663, 0),
+        spectate = CoordGrid(4033, 5633, 0),
+        camera = CoordGrid(4063, 5663, 0),
+        navigator = CoordGrid(4067, 5663, 0),
+        section = 2,
+        side = TfaSide.West,
+    ),
     Xarth(
         key = "xarth",
         built = true,

@@ -1,5 +1,11 @@
 package org.rsmod.content.raids.tfa.raid.encounter.guardian
 
+import org.rsmod.game.loc.LocInfo
+import org.rsmod.game.hit.HitType
+import org.rsmod.api.player.hit.queueHit
+import dev.openrune.rscm.RSCMType
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.ServerCacheManager
 import dev.openrune.types.MoveRestrict
 import dev.openrune.types.NpcMode
 import org.rsmod.api.bossbar.plugin.BossHpBarScript
@@ -8,7 +14,6 @@ import org.rsmod.api.bosses.runtime.BossExtensionRegistry
 import org.rsmod.api.bosses.runtime.adoptOwnedNpc
 import org.rsmod.api.bosses.runtime.runAbility
 import org.rsmod.api.instances.InstanceSession
-import org.rsmod.api.instances.timer.formatInstanceKillTime
 import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.midiSong
@@ -57,6 +62,8 @@ internal class GuardianFight(
     private var startedAt = 0
     private var endedAt: Int? = null
 
+    private var exit: LocInfo? = null
+
     override val elapsedTicks: Int?
         get() = if (started) (endedAt ?: deps.mapClock.cycle) - startedAt else null
 
@@ -69,6 +76,7 @@ internal class GuardianFight(
 
     fun open(): List<Npc> {
         scope.register("guardian.bar") { refreshBar() }
+        scope.register("guardian.beam") { beam() }
         scope.register("guardian.runlock") { it.target.runEnergy = 0 }
         scope.register("guardian.complete") { complete() }
         scope.register("guardian.dead") {
@@ -126,8 +134,31 @@ internal class GuardianFight(
         boss.apRangeOverride = GuardianArena.REACH
         boss.apRequiresLineOfSight = false
         boss.apPlayer2(player, interactions)
+        closeExit()
         deps.runAbility(boss, player, "wake")
         player.mes("Challenge started: Archive Guardian.")
+    }
+
+    /** The enraged beam hits everyone, splitting its damage between them. */
+    private fun beam() {
+        val targets = fighters()
+        if (targets.isEmpty()) return
+        val damage = (BEAM_DAMAGE + targets.size / 2) / targets.size
+        for (player in targets) {
+            player.queueHit(boss, 1, HitType.Typeless, damage, deps.playerHitModifier)
+        }
+    }
+
+    /** The south passageway is gone for as long as the fight lasts. */
+    private fun closeExit() {
+        val type = ServerCacheManager.getObject(EXIT_LOC.asRSCM(RSCMType.LOC)) ?: return
+        val loc = deps.locRepo.findExact(origin.translate(EXIT_DX, EXIT_DZ), type) ?: return
+        if (deps.locRepo.del(loc, Int.MAX_VALUE)) exit = loc
+    }
+
+    private fun openExit() {
+        exit?.let { deps.locRepo.add(it, Int.MAX_VALUE) }
+        exit = null
     }
 
     fun refreshBar() {
@@ -163,12 +194,8 @@ internal class GuardianFight(
         if (finished) return
         val now = deps.mapClock.cycle
         endedAt = now
+        openExit()
         val fighters = fighters()
-        for (fighter in fighters) {
-            val precise = fighter.vars["varbit.option_precise_timing"] != 0
-            val duration = formatInstanceKillTime(now - startedAt, precise)
-            fighter.mes("Challenge complete: Archive Guardian. Duration: <col=ef1020>$duration</col>")
-        }
         playVictorySong(VICTORY_SONG_TICKS)
         deps.worldQueues.add(HUD_FADE_DELAY) {
             for (fighter in fighters) hpBar.fadeOut(fighter)
@@ -198,6 +225,10 @@ internal class GuardianFight(
         const val START = "npc.tfa_guardian_start"
         const val BATTERY_INACTIVE = "npc.tfa_guardian_battery_inactive"
         const val MIN_SCALING = 2
+        const val BEAM_DAMAGE = 43
+        const val EXIT_LOC = "loc.tfa_exit_large"
+        const val EXIT_DX = 2
+        const val EXIT_DZ = -27
         const val MAX_SCALING = 8
 
         private val GUARDIAN_SCALING_ROWS =

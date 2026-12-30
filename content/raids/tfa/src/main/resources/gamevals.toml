@@ -56,6 +56,7 @@ ezekiel_dead = 64474
 ezekiel_done = 64475
 
 [gamevals.dbtable]
+tfa_moia_scaling = 62007
 tfa_guardian_scaling = 62000
 tfa_dreadnoth_scaling = 62001
 tfa_bork_scaling = 62002
@@ -91,6 +92,13 @@ tfa_xarth_scaling_5 = 50030
 tfa_xarth_scaling_6 = 50031
 tfa_xarth_scaling_7 = 50032
 tfa_xarth_scaling_8 = 50033
+tfa_moia_scaling_2 = 50400
+tfa_moia_scaling_3 = 50401
+tfa_moia_scaling_4 = 50402
+tfa_moia_scaling_5 = 50403
+tfa_moia_scaling_6 = 50404
+tfa_moia_scaling_7 = 50405
+tfa_moia_scaling_8 = 50406
 tfa_ezekiel_scaling_2 = 50034
 tfa_ezekiel_scaling_3 = 50035
 tfa_ezekiel_scaling_4 = 50036
@@ -100,12 +108,20 @@ tfa_ezekiel_scaling_7 = 50039
 tfa_ezekiel_scaling_8 = 50040
 
 [gamevals.varp]
+tfa_pb_moia = 64163
 ocellus_spin = 64150
 ocellus_censer = 64151
 bork_burn = 64152
 xarth_burn = 64153
 xarth_bleed = 64154
 xarth_bound = 64155
+tfa_pb_guardian = 64156
+tfa_pb_bork = 64157
+tfa_pb_ezekiel = 64158
+tfa_pb_dreadnoth = 64159
+tfa_pb_xarth = 64160
+tfa_pb_ocellus = 64161
+tfa_pb_raid = 64162
 
 [gamevals.headbar]
 dreadnoth_health = 66

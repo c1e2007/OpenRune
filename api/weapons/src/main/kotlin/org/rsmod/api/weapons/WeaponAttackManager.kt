@@ -217,6 +217,7 @@ public class WeaponAttackManager @Inject constructor(private val manager: Player
         attackStyle: RangedAttackStyle? = attack.style,
         blockType: RangedAttackType? = attack.type,
         boltSpecDamage: Int = 0,
+        clientDelay: Int = 0,
     ): Int =
         manager.rollRangedDamage(
             source = source.player,
@@ -228,6 +229,7 @@ public class WeaponAttackManager @Inject constructor(private val manager: Player
             attackStyle = attackStyle,
             blockType = blockType,
             boltSpecDamage = boltSpecDamage,
+            clientDelay = clientDelay,
         )
 
     /** @see [PlayerAttackManager.rollRangedAccuracy] */
@@ -337,12 +339,13 @@ public class WeaponAttackManager @Inject constructor(private val manager: Player
         source: ProtectedAccess,
         target: PathingEntity,
         attack: CombatAttack.Staff,
+        multiplier: Double = 1.0,
     ): Boolean =
         manager.rollStaffAccuracy(
             source = source.player,
             target = target,
             attackStyle = attack.style,
-            multiplier = 1.0,
+            multiplier = multiplier,
         )
 
     /** @see [PlayerAttackManager.rollStaffMaxHit] */
@@ -350,12 +353,13 @@ public class WeaponAttackManager @Inject constructor(private val manager: Player
         source: ProtectedAccess,
         target: PathingEntity,
         baseMaxHit: Int,
+        multiplier: Double = 1.0,
     ): Int =
         manager.rollStaffMaxHit(
             source = source.player,
             target = target,
             baseMaxHit = baseMaxHit,
-            multiplier = 1.0,
+            multiplier = multiplier,
         )
 
     /** @see [PlayerAttackManager.calculateStaffMaxHit] */

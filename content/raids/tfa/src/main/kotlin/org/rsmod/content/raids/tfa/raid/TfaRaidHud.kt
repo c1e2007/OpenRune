@@ -18,6 +18,7 @@ import org.rsmod.content.raids.tfa.party.TfaPartySettings
 import org.rsmod.content.raids.tfa.raid.encounter.bork.BorkEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.dreadnoth.DreadnothEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ezekiel.EzekielEncounter
+import org.rsmod.content.raids.tfa.raid.encounter.moia.MoiaEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.guardian.GuardianEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.ocellus.OcellusEncounter
 import org.rsmod.content.raids.tfa.raid.encounter.xarth.XarthEncounter
@@ -39,6 +40,7 @@ constructor(
     private val bork: BorkEncounter,
     private val xarth: XarthEncounter,
     private val ezekiel: EzekielEncounter,
+    private val moia: MoiaEncounter,
     private val worldQueues: WorldQueueList,
     private val eventBus: EventBus,
 ) {
@@ -70,6 +72,7 @@ constructor(
                 ?: bork.of(id)
                 ?: xarth.of(id)
                 ?: ezekiel.of(id)
+                ?: moia.of(id)
         for (member in inside) {
             if (visible.add(member)) open(member, party)
             sendStates(member, party, inside)

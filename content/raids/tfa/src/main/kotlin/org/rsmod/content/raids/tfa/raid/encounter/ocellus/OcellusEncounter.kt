@@ -1,5 +1,6 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.content.raids.tfa.raid.TfaClearTimes
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.bossbar.plugin.BossHpBarScript
@@ -27,6 +28,7 @@ constructor(
     private val hpBar: BossHpBarScript,
     private val vault: TfaVault,
     private val energy: SpecialAttackEnergy,
+    private val clearTimes: TfaClearTimes,
 ) {
     internal val meter = OcellusMeter(deps, hpBar)
 
@@ -52,7 +54,7 @@ constructor(
             is InstanceManager.Result.Created -> {
                 val origin = checkNotNull(manager.resolveCoord(result.session, INTRO_SPAWN))
                 val fight =
-                    OcellusFight(result.session, origin, deps, meter, hpBar, interactions, energy, vault)
+                    OcellusFight(result.session, origin, deps, meter, hpBar, interactions, energy, vault, clearTimes)
                 manager.attachNpc(result.session.id, fight.open())
                 fights[result.session.id] = fight
                 Opened.Room(fight, result.enter)

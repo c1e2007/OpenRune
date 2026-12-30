@@ -80,8 +80,15 @@ internal class OcellusP3Abilities(private val encounter: OcellusEncounter) {
             setVarn(OcellusVarns.RIFT_BUSY, 0),
             external(OcellusPhaseTwo.RIFTS_RESET, params = RIFT_KINDS[quadrant]),
             if (RIFT_KINDS[quadrant] < 0) setVarn(OcellusVarns.RIFT_NEXT, 0)
-            else setVarn(OcellusVarns.RIFT_NEXT, VarExpr.Now + RIFT_FIRST_AT),
+            else setVarn(OcellusVarns.RIFT_NEXT, VarExpr.Now + firstRiftAt(quadrant)),
         )
+
+    private fun firstRiftAt(quadrant: Int): Int =
+        when (quadrant) {
+            0 -> RIFT_OPENING_AT
+            QUADRANTS.lastIndex -> RIFT_FINAL_AT
+            else -> RIFT_FIRST_AT
+        }
 
     /** Opens the next pair of rifts once its time has come, but never while a special is running. */
     fun riftWave(quadrant: Int): Effect {
@@ -121,7 +128,11 @@ internal class OcellusP3Abilities(private val encounter: OcellusEncounter) {
             anim("seq.npc_ocellus_phase3_unleash_out_90f"),
             spotanim("spotanim.vfx_ocellus_phase3_arena_collapse_out_01", slot = TELEPORT_SPOT_SLOT),
             spotanim("spotanim.vfx_ocellus_phase3_arena_collapse_out_02", slot = COLLAPSE_OUT_SLOT),
-            oneOf(say("Everything... ends..."), say("You can't... escape... the end...")),
+            oneOf(
+                say("Everything... ends..."),
+                say("You can't... escape... the end..."),
+                say("This end... comes..."),
+            ),
             wait(1),
             transparency(FADE_IN_START, DESTROY_FADE_END, from = OPAQUE, to = INVISIBLE),
             wait(1),
@@ -155,8 +166,10 @@ internal class OcellusP3Abilities(private val encounter: OcellusEncounter) {
         const val BOMB_IDLE_SPOT = "spotanim.vfx_ocellus_quadrant_bomb_idle_01"
         const val BOMB_DROP_SPOT = "spotanim.vfx_ocellus_quadrant_bomb_drop_01"
         const val BOMB_IMPACT_SPOT = "spotanim.vfx_ocellus_quadrant_bomb_impact_01"
-        val RIFT_KINDS = listOf(-1, 0, 1, 2)
+        val RIFT_KINDS = listOf(0, 1, 2, 2)
         const val RIFT_FIRST_AT = 3
+        const val RIFT_OPENING_AT = 91
+        const val RIFT_FINAL_AT = 63
         const val RIFT_PAIR_GAP = 48
         const val RIFT_LAST_GAP = 60
         const val QUADRANT_ENTER_AT = 2

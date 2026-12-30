@@ -40,6 +40,7 @@ class PoweredStaffType(
     val venom: Boolean = false,
     val unchargedChargeOp: Int = 3,
     val customCharging: Boolean = false,
+    val storesFlow: Boolean = false,
 ) {
     val chargeable: Boolean
         get() = varobj != null
@@ -238,6 +239,31 @@ object PoweredStaffTypes {
                 noChargesMessage =
                     "The Eye of Ayak has no charges! " +
                         "You need to charge it with demon tears or death and chaos runes.",
+            ),
+            PoweredStaffType(
+                name = "Zorya's tome",
+                spell =
+                    StaffSpell(
+                        anim = "seq.tfa_human_zorya_tome_attack",
+                        castSpot = "spotanim.vfx_zorya_tome_standard_spotanim",
+                        projectile = "spotanim.vfx_zorya_tome_proj",
+                        impact = "spotanim.vfx_zorya_tome_impact",
+                        castHeight = 0,
+                        impactHeight = 124,
+                        projanim = "projanim.zorya_tome",
+                        castSound = "synth.tfa_zaryas_tome_book_standard_attack_projectile_01",
+                    ),
+                maxHit = { max(1, it / 3 - 10) },
+                charged = listOf("obj.zoryas_tome"),
+                uncharged = listOf("obj.zoryas_tome_uncharged"),
+                varobj = CHARGES_16_BIT,
+                maxCharges = 20_000,
+                costs = listOf(StaffMaterial("obj.astralrune", 3), StaffMaterial("obj.naturerune", 2)),
+                chargeOp = true,
+                unchargedChargeOp = 4,
+                storesFlow = true,
+                noChargesMessage =
+                    "Zorya's tome has no charges! You need to charge it with astral and nature runes.",
             ),
             PoweredStaffType(
                 name = "Dawnbringer",

@@ -66,6 +66,7 @@ constructor(
         val room = Room(result.session)
         rooms[result.session.id] = room
         placeDoors(raid, result.session, NEXUS_LEVEL, openSection = raid.cleared + 1)
+        openInTwoSteps(raid, result.session, NEXUS_LEVEL, raid.cleared + 1)
         placeOcellusDoor(raid, result.session, NEXUS_LEVEL, open = raid.cleared >= SECTIONS.size)
         spawnStaff(room, visit = raid.cleared)
         val arrival =
@@ -89,10 +90,16 @@ constructor(
      * [DOOR_OPENS] ticks later (captured).
      */
     internal fun openFirstSection(raid: TfaRaid, session: InstanceSession) {
-        placeSection(raid, session, GUARDIAN_LEVEL, section = 1, open = true, opened = false)
+        openInTwoSteps(raid, session, GUARDIAN_LEVEL, section = 1)
+    }
+
+    /** Doors show partly open, then fully open [DOOR_OPENS] ticks later (captured). */
+    private fun openInTwoSteps(raid: TfaRaid, session: InstanceSession, level: Int, section: Int) {
+        if (section !in SECTIONS) return
+        placeSection(raid, session, level, section, open = true, opened = false)
         worldQueues.add(DOOR_OPENS) {
             if (raid.doorRoom != session.id) return@add
-            placeSection(raid, session, GUARDIAN_LEVEL, section = 1, open = true, opened = true)
+            placeSection(raid, session, level, section, open = true, opened = true)
         }
     }
 

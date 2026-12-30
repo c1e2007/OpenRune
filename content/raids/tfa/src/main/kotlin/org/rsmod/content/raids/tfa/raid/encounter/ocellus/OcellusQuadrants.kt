@@ -1,5 +1,7 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.game.interact.InteractionPlayer
+import org.rsmod.api.player.output.mes
 import org.rsmod.api.bosses.runtime.Angles
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.npc.apPlayer2
@@ -118,6 +120,11 @@ internal class OcellusQuadrants(
             players
                 .filter { quadrant.contains(centre, it.coords) }
                 .minByOrNull { it.coords.chebyshevDistance(npc.coords) } ?: return
+        if ((npc.interaction as? InteractionPlayer)?.target !== target) {
+            for (player in players) {
+                player.mes("Ocellus turns to <col=ff0000>${target.displayName}</col>.")
+            }
+        }
         npc.apPlayer2(target, interactions)
     }
 

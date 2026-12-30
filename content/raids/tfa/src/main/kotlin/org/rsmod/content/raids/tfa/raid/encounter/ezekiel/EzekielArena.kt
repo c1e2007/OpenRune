@@ -30,7 +30,7 @@ internal enum class SwordSide(val dx: Int, val dz: Int) {
 /** One sword of a pattern: its side, its lane's first tile offset, and its stagger in ticks. */
 internal data class SwordPlacement(val side: SwordSide, val lane: Int, val stagger: Int = 0)
 
-internal data class SwordPattern(val line: String, val swords: List<SwordPlacement>)
+internal data class SwordPattern(val swords: List<SwordPlacement>)
 
 /** A finale sword on his footprint: its tile, its animations, its lightning sound and safe row. */
 internal data class FinaleSword(
@@ -41,7 +41,16 @@ internal data class FinaleSword(
     val telegraph: String,
     val despawn: String,
     val synth: String,
-    val safeRow: Int,
+    val safe: List<Pair<Int, Int>>,
+)
+
+/** A finale flash on his north side, shown on the floor: its tile and the safe pen tiles. */
+internal data class FinaleFlash(
+    val dx: Int,
+    val dz: Int,
+    val telegraph: String,
+    val synth: String,
+    val safe: List<Pair<Int, Int>>,
 )
 
 /** A fence sword round the pen: its offset and its drop/idle animations (captured). */
@@ -82,57 +91,79 @@ internal object EzekielArena {
     const val MELEE_PRAYER_LEAK = 30
     const val MAGIC_MAX = 25
     const val STAR_MIN = 12
-    const val STAR_MAX = 25
+    const val STAR_MAX = 27
     const val SWORD_MAX = 45
     const val SWORD_ON_HIM = 30
-    const val BARRAGE_MIN = 20
-    const val BARRAGE_MAX = 40
+    const val BARRAGE_PRAYED_MIN = 3
+    const val BARRAGE_PRAYED_MAX = 12
+    const val BARRAGE_MIN = 15
+    const val BARRAGE_MAX = 21
+    const val NORTH_FLASH_ONE_IN = 4
+    const val BLEED_HITS_DAMAGE = 2
     const val HEAL_PERCENT = 5
 
     /** Charge at which a sword's damage doubles. tunable */
     const val CHARGE_FULL = 32
-    const val STAR_REACH = 3
 
     private const val MAP_SQUARE_MASK = 63
 
     val AREA: Area = area(spawnTile(ARENA_SW_DX, ARENA_SW_DZ), spawnTile(ARENA_NE_DX, ARENA_NE_DZ))
 
-    /** "Divine consequence" (a cross) and the two "Divine judgement" shapes (tsps). */
-    fun patterns(pick: (Int) -> Int): SwordPattern =
-        when (pick(3)) {
-            0 -> {
-                val x = if (pick(2) == 0) -3 else 3
-                val z = if (pick(2) == 0) -3 else 0
-                SwordPattern(
-                    "Divine consequence!",
-                    listOf(
-                        SwordPlacement(SwordSide.NORTH, x),
-                        SwordPlacement(SwordSide.SOUTH, x),
-                        SwordPlacement(SwordSide.WEST, z),
-                        SwordPlacement(SwordSide.EAST, z),
-                    ),
-                )
-            }
-            1 ->
-                SwordPattern(
-                    "Divine judgement!",
-                    listOf(
-                        SwordPlacement(SwordSide.NORTH, -3, 0),
-                        SwordPlacement(SwordSide.NORTH, 0, 1),
-                        SwordPlacement(SwordSide.NORTH, 3, 2),
-                    ),
-                )
-            else ->
-                SwordPattern(
-                    "Divine judgement!",
-                    listOf(
-                        SwordPlacement(SwordSide.NORTH, -2),
-                        SwordPlacement(SwordSide.SOUTH, -2),
-                        SwordPlacement(SwordSide.NORTH, 2),
-                        SwordPlacement(SwordSide.SOUTH, 2),
-                    ),
-                )
+    val OPENING_LINES =
+        listOf(
+            "To stand against good is to be evil, regardless of reason.",
+            "Your defence of this place ends with me.",
+            "You choose to stand against me? Fall then.",
+        )
+
+    /** Said with any volley; none is tied to a pattern. */
+    val SWORD_LINES =
+        listOf("Divine consequence!", "Your evil plots end at me!", "Divine judgement!")
+
+    private fun cross(x: Int, z: Int) =
+        SwordPattern(
+            listOf(
+                SwordPlacement(SwordSide.NORTH, x),
+                SwordPlacement(SwordSide.SOUTH, x),
+                SwordPlacement(SwordSide.WEST, z),
+                SwordPlacement(SwordSide.EAST, z),
+            )
+        )
+
+    private fun trio(side: SwordSide, vararg lanes: Int) =
+        SwordPattern(lanes.mapIndexed { i, lane -> SwordPlacement(side, lane, i) })
+
+    private fun flanks(first: Int, second: Int) =
+        SwordPattern(
+            listOf(
+                SwordPlacement(SwordSide.WEST, first),
+                SwordPlacement(SwordSide.EAST, first),
+                SwordPlacement(SwordSide.WEST, second),
+                SwordPlacement(SwordSide.EAST, second),
+            )
+        )
+
+    /** Each pattern with how often it came up in 25 recorded volleys. */
+    private val PATTERNS =
+        listOf(
+            trio(SwordSide.WEST, -6, -3, 0) to 9,
+            cross(-3, -3) to 8,
+            cross(-3, 0) to 2,
+            cross(3, 0) to 1,
+            trio(SwordSide.NORTH, -3, 0, 3) to 2,
+            flanks(-5, 0) to 1,
+            flanks(-5, -1) to 1,
+            cross(0, -6) to 1,
+        )
+
+    fun patterns(pick: (Int) -> Int): SwordPattern {
+        var roll = pick(PATTERNS.sumOf { it.second })
+        for ((pattern, weight) in PATTERNS) {
+            roll -= weight
+            if (roll < 0) return pattern
         }
+        return PATTERNS.first().first
+    }
 
     val FENCE =
         listOf(
@@ -190,7 +221,7 @@ internal object EzekielArena {
                 telegraph = "spotanim.vfx_ezekiel_sword_telegraph03",
                 despawn = "seq.vfx_ezekiel_finale_sword_despawn03",
                 synth = "synth.tfa_ezekiel_finale_east",
-                safeRow = -1,
+                safe = listOf(1 to -1, 2 to -1),
             ),
             FinaleSword(
                 dx = -1,
@@ -200,7 +231,7 @@ internal object EzekielArena {
                 telegraph = "spotanim.vfx_ezekiel_sword_telegraph01",
                 despawn = "seq.vfx_ezekiel_finale_sword_despawn01",
                 synth = "synth.tfa_ezekiel_finale_north_01",
-                safeRow = -2,
+                safe = listOf(2 to -3, 2 to -2, 2 to -1),
             ),
             FinaleSword(
                 dx = -2,
@@ -210,7 +241,32 @@ internal object EzekielArena {
                 telegraph = "spotanim.vfx_ezekiel_sword_telegraph04",
                 despawn = "seq.vfx_ezekiel_finale_sword_despawn04",
                 synth = "synth.tfa_ezekiel_finale_west",
-                safeRow = -3,
+                safe = listOf(1 to -3, 2 to -3),
+            ),
+        )
+
+    val NORTH_FLASHES =
+        listOf(
+            FinaleFlash(
+                dx = 1,
+                dz = 0,
+                telegraph = "spotanim.vfx_ezekiel_sword_telegraph01",
+                synth = "synth.tfa_ezekiel_finale_north_01",
+                safe = listOf(0 to -3, 1 to -3, 2 to -3),
+            ),
+            FinaleFlash(
+                dx = 2,
+                dz = 1,
+                telegraph = "spotanim.vfx_ezekiel_sword_telegraph03",
+                synth = "synth.tfa_ezekiel_finale_east",
+                safe = listOf(2 to -3, 2 to -2),
+            ),
+            FinaleFlash(
+                dx = 0,
+                dz = 1,
+                telegraph = "spotanim.vfx_ezekiel_sword_telegraph04",
+                synth = "synth.tfa_ezekiel_finale_west",
+                safe = listOf(0 to -3, 0 to -2),
             ),
         )
 
@@ -284,22 +340,19 @@ internal object EzekielArena {
         }
     }
 
-    /**
-     * The star: tiles one to [STAR_REACH] steps (Manhattan) off his footprint, off the diagonals.
-     */
-    fun starTiles(sw: CoordGrid, step: Int? = null): List<CoordGrid> = buildList {
-        val last = SIZE - 1
-        for (x in -STAR_REACH..last + STAR_REACH) {
-            for (z in -STAR_REACH..last + STAR_REACH) {
-                val dx = if (x < 0) -x else if (x > last) x - last else 0
-                val dz = if (z < 0) -z else if (z > last) z - last else 0
-                val manhattan = dx + dz
-                if (manhattan !in 1..STAR_REACH || dx == dz) continue
-                if (step != null && manhattan != step) continue
-                add(sw.translate(x, z))
-            }
-        }
-    }
+    /** The star's four waves, as offsets from his south-west tile. */
+    private val STAR_WAVES =
+        listOf(
+            listOf(-1 to -1, -1 to 0, -1 to 1, -1 to 2, -1 to 3, 0 to -1, 0 to 3, 1 to -1, 1 to 3, 2 to -1, 2 to 3, 3 to -1, 3 to 0, 3 to 1, 3 to 2, 3 to 3),
+            listOf(-2 to 0, -2 to 1, -2 to 2, 0 to -2, 0 to 4, 1 to -2, 1 to 4, 2 to -2, 2 to 4, 4 to 0, 4 to 1, 4 to 2),
+            listOf(-3 to 1, 1 to -3, 1 to 5, 5 to 1),
+            listOf(-4 to 1, 1 to -4, 1 to 6, 6 to 1),
+        )
+
+    fun starTiles(sw: CoordGrid, step: Int? = null): List<CoordGrid> =
+        STAR_WAVES.filterIndexed { index, _ -> step == null || index == step - 1 }
+            .flatten()
+            .map { (x, z) -> sw.translate(x, z) }
 
     /** The tile a sword is raised on: its lane's first tile at the edge of [side]. */
     fun swordStart(origin: CoordGrid, placement: SwordPlacement): CoordGrid =

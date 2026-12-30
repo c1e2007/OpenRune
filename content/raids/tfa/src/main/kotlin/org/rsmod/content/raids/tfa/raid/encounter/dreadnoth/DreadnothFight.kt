@@ -8,7 +8,6 @@ import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.bosses.runtime.BossExtensionRegistry
 import org.rsmod.api.bosses.runtime.runAbility
 import org.rsmod.api.instances.InstanceSession
-import org.rsmod.api.instances.timer.formatInstanceKillTime
 import org.rsmod.api.npc.apPlayer2
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.player.midiSong
@@ -125,7 +124,7 @@ internal class DreadnothFight(
         }
         deps.worldQueues.add(maxOf(delay, 1)) {
             if (!jelly.isSlotAssigned || jelly.ignoreCombatInteractions) return@add
-            jelly.setHuntMode(checkNotNull(ServerCacheManager.getHunt("stalk.tfa_jelly".asRSCM())))
+            jelly.setHuntMode(checkNotNull(ServerCacheManager.getHunt("hunt.tfa_jelly".asRSCM())))
             jelly.setHunt(JELLY_HUNT_RANGE)
         }
     }
@@ -174,11 +173,6 @@ internal class DreadnothFight(
         val now = deps.mapClock.cycle
         endedAt = now
         boss.vars[DONE] = 1
-        for (fighter in fighters()) {
-            val precise = fighter.vars["varbit.option_precise_timing"] != 0
-            val duration = formatInstanceKillTime(now - startedAt, precise)
-            fighter.mes("Challenge complete: Dreadnoth the Jellied. Duration: <col=ef1020>$duration</col>")
-        }
         playVictorySong()
         events.publish(TfaRoomCleared(session.id, "dreadnoth"))
     }

@@ -251,22 +251,13 @@ constructor(deps: BossDeps, private val fights: GuardianEncounter) : BossPluginS
                     Focus,
                     sequence(
                         faceTile(CurrentTargetTile, instant = true),
+                        external("guardian.beam"),
                         whenever(
                             batteryOnBeam,
                             sequence(
-                                hit {
-                                    damage(Fixed(BEAM_ABSORBED))
-                                    type(Typeless)
-                                    hazard()
-                                },
                                 asNpc(beamBattery, sequence(damageSelf(Hp), run("battery_body"))),
                                 run("battery_shield"),
                             ),
-                            hit {
-                                damage(Fixed(BEAM_FULL))
-                                type(Typeless)
-                                hazard()
-                            },
                         ),
                     ),
                 )
@@ -402,6 +393,7 @@ constructor(deps: BossDeps, private val fights: GuardianEncounter) : BossPluginS
                         anim("seq.npc_archive_guardian_idle_to_ground01"),
                         spotanim("spotanim.vfx_guardian_idletoground_spotanim01"),
                         mapSpotanim("spotanim.vfx_guardian_idletoground_spotanim01", Centre),
+                        mapSpotanim("spotanim.tfa_arena_sword_drop_explosion_instant", spawnTile(0, 0)),
                         setHp(varn(HEALTH), groundMax),
                         addVarn(LANDINGS, 1),
                         clearFocus(),
@@ -550,8 +542,6 @@ constructor(deps: BossDeps, private val fights: GuardianEncounter) : BossPluginS
         const val FOCUS_DELAY = 3
         const val FOCUS_ANNOUNCE_DELAY = 5
         const val BEAM_DELAY = 15
-        const val BEAM_ABSORBED = 10
-        const val BEAM_FULL = 60
         const val BATTERY_CHARGE_RADIUS = 40
         const val BATTERY_SHIELD_DELAY = 4
         const val CAM_SHAKE_TICKS = 5

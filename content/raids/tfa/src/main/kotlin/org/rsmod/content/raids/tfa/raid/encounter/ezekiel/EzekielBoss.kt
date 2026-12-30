@@ -155,9 +155,15 @@ class EzekielBoss @Inject constructor(deps: BossDeps, private val fights: Ezekie
                         spotanim("spotanim.ezekiel_special_crack_vfx01", slot = 2),
                         sound("synth.tfa_ezekiel_special_sword_spawn_01", radius = SOUND_RADIUS),
                         sound("synth.tfa_ezekiel_special_star_explosion_04", radius = SOUND_RADIUS, delay = 90),
+                        sound(
+                            "synth.tfa_ezekiel_special_star_explosion_04",
+                            radius = SOUND_RADIUS,
+                            delay = 150,
+                        ),
                         starStep(1),
                         starStep(2),
                         starStep(3),
+                        starStep(4),
                         external("ezekiel.swords"),
                         after(STAR_HIT_TICKS, whenever(fighting(), starHits)),
                         after(
@@ -199,6 +205,11 @@ class EzekielBoss @Inject constructor(deps: BossDeps, private val fights: Ezekie
                         lockMovement(),
                         say("Agh!"),
                         anim("seq.npc_ezekiel_idle_to_weaken01"),
+                        sound("synth.tfa_ezekiel_spinning_sword_impact_01", radius = SOUND_RADIUS),
+                        sound("synth.tfa_ezekiel_sword_sweep_across_area_01", radius = SOUND_RADIUS),
+                        sound("synth.tfa_ezekiel_sword_sweep_across_area_02", radius = SOUND_RADIUS),
+                        sound("synth.tfa_ezekiel_sword_sweep_across_area_03", radius = SOUND_RADIUS),
+                        sound("synth.tfa_ezekiel_sword_sweep_across_area_04", radius = SOUND_RADIUS),
                         idleAnim("seq.npc_ezekiel_weaken01"),
                         after(
                             WEAKEN_TICKS,
@@ -229,7 +240,8 @@ class EzekielBoss @Inject constructor(deps: BossDeps, private val fights: Ezekie
                     setVarn(FINALE, 0),
                     setVarn(DEAD, 0),
                     setFocus(CurrentTarget),
-                    say("To stand against good is to be evil, regardless of reason."),
+                    oneOf(*EzekielArena.OPENING_LINES.map { say(it) }.toTypedArray()),
+                    *OPENING_ATTACKS.map { after(it, run("melee")) }.toTypedArray(),
                     nextAttackIn(FIRST_SPECIAL),
                     external("ezekiel.bar"),
                 ),
@@ -328,7 +340,8 @@ class EzekielBoss @Inject constructor(deps: BossDeps, private val fights: Ezekie
         const val MUSIC = 890
         const val SOUND_RADIUS = 25
 
-        const val FIRST_SPECIAL = 6
+        const val FIRST_SPECIAL = 16
+        val OPENING_ATTACKS = intArrayOf(6, 11)
         const val CYCLE = 36
         val MELEES = intArrayOf(7, 12, 26, 31)
         const val DUST_DELAY = 5

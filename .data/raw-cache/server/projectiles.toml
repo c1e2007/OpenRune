@@ -737,3 +737,14 @@ angle = 0
 lengthAdjustment = -48
 progress = 127
 stepMultiplier = 0
+
+[[projectile]]
+isServerOnly = true
+id = "projanim.zorya_tome"
+startHeight = 140
+endHeight = 124
+delay = 30
+angle = 25
+lengthAdjustment = 5
+progress = 75
+stepMultiplier = 5

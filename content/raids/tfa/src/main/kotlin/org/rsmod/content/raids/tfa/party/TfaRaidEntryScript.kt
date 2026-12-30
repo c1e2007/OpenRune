@@ -80,6 +80,7 @@ constructor(
         lobby.bindRaid(session.id, party)
         val raid = raids.start(party)
         raid.roomId = session.id
+        raid.startedAt = clock.cycle
         nexus.placeGuardianDoors(raid, session)
         hud.track(session.id)
         mes("You enter the Archive...")

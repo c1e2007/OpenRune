@@ -53444,3 +53444,134 @@ respawnRate = 50
 id = "obj.tortugan_scute"
 inherit = "obj.tortugan_scute"
 respawnRate = 50
+
+[[item]]
+id = "obj.obligator"
+inherit = "obj.obligator"
+weaponCategory="ExtendingChainMace"
+[item.params]
+"param.bas_readyanim"="seq.tfa_human_obligator_ready"
+"param.bas_turnonspot"="seq.human_turnonspot"
+"param.bas_walk_f"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_b"="seq.tfa_human_obligator_walk_b"
+"param.bas_walk_l"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_r"="seq.tfa_human_obligator_walk_f"
+"param.bas_running"="seq.tfa_human_obligator_run_f"
+"param.equipment_sound"=2244
+"param.defend_anim"="seq.tfa_human_obligator_def"
+"param.attack_anim_stance1"="seq.tfa_human_obligator_multihit"
+"param.attack_anim_stance2"="seq.tfa_human_obligator_multihit"
+"param.attack_anim_stance3"="seq.tfa_human_obligator_attack"
+"param.uncharged_variant"="obj.obligator_uncharged"
+
+[[item]]
+id = "obj.obligator_uncharged"
+inherit = "obj.obligator_uncharged"
+weaponCategory="ExtendingChainMace"
+[item.params]
+"param.bas_readyanim"="seq.tfa_human_obligator_ready"
+"param.bas_turnonspot"="seq.human_turnonspot"
+"param.bas_walk_f"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_b"="seq.tfa_human_obligator_walk_b"
+"param.bas_walk_l"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_r"="seq.tfa_human_obligator_walk_f"
+"param.bas_running"="seq.tfa_human_obligator_run_f"
+"param.equipment_sound"=2244
+"param.defend_anim"="seq.tfa_human_obligator_def"
+"param.attack_anim_stance1"="seq.tfa_human_obligator_multihit"
+"param.attack_anim_stance2"="seq.tfa_human_obligator_multihit"
+"param.attack_anim_stance3"="seq.tfa_human_obligator_attack"
+"param.charged_variant"="obj.obligator"
+
+[[item]]
+id = "obj.zoryas_tome"
+inherit = "obj.zoryas_tome"
+weaponCategory="PoweredBook"
+[item.params]
+"param.bas_readyanim"="seq.tfa_human_zorya_tome_ready"
+"param.bas_turnonspot"="seq.human_turnonspot"
+"param.bas_walk_f"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_b"="seq.tfa_human_zorya_tome_walk_b"
+"param.bas_walk_l"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_r"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_running"="seq.tfa_human_zorya_tome_run"
+"param.equipment_sound"=2244
+"param.defend_anim"="seq.tfa_human_zorya_tome_defend"
+"param.attack_anim_stance1"="seq.tfa_human_zorya_tome_attack"
+"param.attack_anim_stance2"="seq.tfa_human_zorya_tome_attack"
+"param.attack_anim_stance4"="seq.tfa_human_zorya_tome_attack"
+"param.uncharged_variant"="obj.zoryas_tome_uncharged"
+
+[[item]]
+id = "obj.zoryas_tome_uncharged"
+inherit = "obj.zoryas_tome_uncharged"
+weaponCategory="PoweredBook"
+[item.params]
+"param.bas_readyanim"="seq.tfa_human_zorya_tome_ready"
+"param.bas_turnonspot"="seq.human_turnonspot"
+"param.bas_walk_f"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_b"="seq.tfa_human_zorya_tome_walk_b"
+"param.bas_walk_l"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_r"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_running"="seq.tfa_human_zorya_tome_run"
+"param.equipment_sound"=2244
+"param.defend_anim"="seq.tfa_human_zorya_tome_defend"
+"param.attack_anim_stance1"="seq.tfa_human_zorya_tome_attack"
+"param.attack_anim_stance2"="seq.tfa_human_zorya_tome_attack"
+"param.attack_anim_stance4"="seq.tfa_human_zorya_tome_attack"
+"param.charged_variant"="obj.zoryas_tome"
+
+[[item]]
+id = "obj.ascension_crossbows"
+inherit = "obj.ascension_crossbows"
+weaponCategory="Crossbow"
+[item.params]
+"param.bas_readyanim"="seq.tfa_human_ascension_crossbow_ready"
+"param.bas_turnonspot"="seq.human_turnonspot"
+"param.bas_walk_f"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_walk_b"="seq.human_walk_b"
+"param.bas_walk_l"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_walk_r"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_running"="seq.tfa_human_ascension_crossbow_run"
+"param.equipment_sound"=2244
+"param.defend_anim"="seq.human_unarmedblock"
+"param.proj_type"="projanim.bolt"
+"param.required_ammo"="category.ascension_bolts"
+"param.attack_anim_stance1"="seq.tfa_human_ascension_crossbow_fire_right_pvn"
+"param.attack_anim_stance2"="seq.tfa_human_ascension_crossbow_fire_right_pvn"
+"param.attack_anim_stance4"="seq.tfa_human_ascension_crossbow_fire_right_pvn"
+
+[[item]]
+id = "obj.ascension_bolts"
+inherit = "obj.ascension_bolts"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_diamond_unenchanted"
+inherit = "obj.ascension_bolts_diamond_unenchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_diamond_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_diamond_enchanted"
+inherit = "obj.ascension_bolts_diamond_enchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_diamond_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_onyx_unenchanted"
+inherit = "obj.ascension_bolts_onyx_unenchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_onyx_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_onyx_enchanted"
+inherit = "obj.ascension_bolts_onyx_enchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_onyx_travel"
+"param.equipment_sound"=2244

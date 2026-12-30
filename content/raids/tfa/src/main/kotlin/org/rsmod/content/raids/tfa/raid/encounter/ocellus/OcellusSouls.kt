@@ -1,5 +1,6 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.api.player.output.mes
 import java.util.IdentityHashMap
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.player.hit.queueHit
@@ -39,6 +40,7 @@ internal class OcellusSouls(
         val taken = player.hitpoints / 2
         if (taken <= 0) return
         player.queueHit(boss, 1, HitType.Typeless, taken, deps.playerHitModifier)
+        player.mes("<col=a53fff>Ocellus manipulates your lifeforce!</col>")
         val safe = safeTiles(boss)
         if (safe.isEmpty()) return
         val tile = safe[deps.random.of(safe.size)]

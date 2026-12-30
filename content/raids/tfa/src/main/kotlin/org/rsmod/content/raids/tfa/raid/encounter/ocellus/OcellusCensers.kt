@@ -1,5 +1,6 @@
 package org.rsmod.content.raids.tfa.raid.encounter.ocellus
 
+import org.rsmod.api.player.output.mes
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import org.rsmod.api.bosses.runtime.BossDeps
@@ -94,6 +95,14 @@ internal class OcellusCensers(
     private fun help(boss: Npc, kind: Kind) {
         for (member in OcellusArena.players(boss, deps.playerList)) {
             member.spotanim(kind.glow, slot = GLOW_SLOT)
+            member.mes(
+                when (kind) {
+                    Kind.Heal -> "The Saradomin Censer refreshes you!"
+                    Kind.Melee -> "The Bandosian Censer empowers you!"
+                    Kind.Spec -> "The Ancient Censer invigorates you!"
+                    Kind.Ranged -> "The Armadylean Censer empowers you!"
+                }
+            )
             when (kind) {
                 Kind.Heal -> {
                     member.statHeal(HITPOINTS, RESTORE, 0)

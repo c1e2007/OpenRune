@@ -174,13 +174,13 @@ internal class OcellusP2Abilities {
             List(3) { "Your time... comes..." } + "Pointless..."
         const val WALLS_SPAWN_AT = 2
         const val OPEN_AT = 7
-        val WALL_WINDOWS = listOf(11, 53, 95)
-        val ROTATIONS = listOf(39, 81)
+        val WALL_WINDOWS = listOf(11, 48, 85)
+        val ROTATIONS = listOf(34, 71)
         const val SWORD_IDLE_AT = 39
-        const val ENDING_AT = 123
-        const val CRACK_AT = 127
-        const val PHASE_THREE_AT = 131
-        const val GAP_WALLS_AT = 135
+        const val ENDING_AT = 108
+        const val CRACK_AT = 112
+        const val PHASE_THREE_AT = 116
+        const val GAP_WALLS_AT = 120
         const val ARM_GLOW_DELAY = 150
         const val ROOT_FIRE_SLOT = 5
         const val NULL_SPOT_HEIGHT = 154
@@ -195,12 +195,12 @@ internal class OcellusP2Abilities {
         const val POOLS_DETONATE_AT = 4
         const val PORTALS_AT = 5
         const val PORTAL_TICKS = 6
-        const val WALL_CYCLES = 6
+        const val WALL_CYCLES = 5
         const val WALL_CYCLE_GAP = 5
         const val WALL_FIRE_DELAY = 4
-        const val FIRST_DISCHARGE_VFX = 45
+        const val FIRST_DISCHARGE_VFX = 40
         const val DISCHARGE_VFX_DELAY = 30
-        const val DISCHARGE_GAP = 42
-        const val LAST_DISCHARGE_GAP = 35
+        const val DISCHARGE_GAP = 37
+        const val LAST_DISCHARGE_GAP = 30
     }
 }

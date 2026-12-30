@@ -301,12 +301,12 @@ internal class OcellusWalls(private val deps: BossDeps) {
         private const val SEGMENTS = 6
         private const val ARM_LENGTH = SEGMENTS * 2
 
-        private const val GAP_PATTERN_LENGTH = 6
+        private const val GAP_PATTERN_LENGTH = 5
         private val GAP_PATTERNS =
             listOf(
-                listOf(1 to 1, 3 to 1, 1 to 3, 1 to 1, 2 to 2, 4 to 1),
-                listOf(2 to 2, 2 to 3, 1 to 4, 2 to 2, 2 to 4, 3 to 3),
-                listOf(1 to 0, 1 to 3, 1 to 5, 3 to 3, 2 to 2, 3 to 0),
+                listOf(1 to 1, 3 to 1, 1 to 3, 1 to 1, 2 to 2),
+                listOf(2 to 2, 2 to 3, 1 to 4, 2 to 2, 2 to 4),
+                listOf(1 to 0, 1 to 3, 1 to 5, 3 to 3, 2 to 2),
             )
         private const val POOLS_PER_QUADRANT = 13
         private const val POOL = "spotanim.vfx_ocellus_p2_aoe_dodge"

@@ -237,8 +237,8 @@ internal class OcellusPhaseTwo(
 
         private const val PHASE_TWO_TRANSFORM_LEVEL = 1424
         private const val PHASE_TWO_LEVEL = 1601
-        private const val POOL_HP_BASE = 1020
-        private const val POOL_HP_PER_PLAYER = 2200
+        private const val POOL_HP_BASE = 980
+        private const val POOL_HP_PER_PLAYER = 2210
         private val HITMARK_SHIELD_MAX = "hitmark.shield_damage_max".asRSCM(RSCMType.HITMARK)
         private val HITMARK_REGULAR_TINT = "hitmark.regular_damage_tint".asRSCM(RSCMType.HITMARK)
         const val HITBOX_HEADBAR = 0

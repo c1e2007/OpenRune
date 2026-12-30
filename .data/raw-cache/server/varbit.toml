@@ -676,3 +676,10 @@ id = "varbit.gauntlet_spoken_to_bryn"
 varp = "varp.gauntlet_flags"
 startBit = 0
 endBit = 0
+
+[[varbit]]
+isServerOnly = true
+id = "varbit.ascension_crossbow_side"
+varp = "varp.weapons_saved_attackstyle2"
+startBit = 26
+endBit = 26

@@ -1,0 +1,19 @@
+[gamevals.varbit]
+saved_attackstyle_extending_chain_mace = 64314
+saved_attackstyle_powered_book = 64315
+ascension_crossbow_side = 64316
+
+[gamevals.timer]
+zoryas_tome_flow = 64300
+
+[gamevals.projanim]
+zorya_tome = 64300
+ascension_bolt_right = 64301
+ascension_bolt_left = 64302
+
+[gamevals.category]
+ascension_bolts = 2542
+
+[gamevals.dbrow]
+enchanted_bolt_ascension_diamond = 62286
+enchanted_bolt_ascension_onyx = 62287

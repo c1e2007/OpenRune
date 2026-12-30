@@ -119,7 +119,7 @@ constructor(
                             special(quadrant),
                         )
                     }
-                    if (quadrant > 0) every(1, p3.riftWave(quadrant))
+                    every(1, p3.riftWave(quadrant))
                 }
             }
 
