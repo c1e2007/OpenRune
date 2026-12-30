@@ -39,6 +39,7 @@ public class StandardPlayerHitModifier @Inject constructor(private val eventBus:
                     player = target,
                     incomingDamage = damage,
                 )
+            eventBus.publish(PlayerHitEvents.Mitigate(target, this))
         }
     }
 

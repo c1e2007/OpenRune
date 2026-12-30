@@ -11,6 +11,11 @@ dependencies {
     implementation(projects.api.repo)
     implementation(projects.api.specials)
     implementation(projects.api.weapons)
+    implementation(projects.api.combat.combatWeapon)
+    implementation(projects.api.attr)
+    implementation(projects.api.player)
+    implementation(projects.engine.game)
+    implementation(projects.engine.map)
 
     integrationImplementation(projects.api.objCharges)
     integrationImplementation(projects.api.player)

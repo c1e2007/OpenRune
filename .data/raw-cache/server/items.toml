@@ -53526,6 +53526,7 @@ id = "obj.ascension_crossbows"
 inherit = "obj.ascension_crossbows"
 weaponCategory="Crossbow"
 [item.params]
+"param.attack_range"=6
 "param.bas_readyanim"="seq.tfa_human_ascension_crossbow_ready"
 "param.bas_turnonspot"="seq.human_turnonspot"
 "param.bas_walk_f"="seq.tfa_human_ascension_crossbow_walk_f"

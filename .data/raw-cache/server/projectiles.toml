@@ -748,3 +748,25 @@ angle = 25
 lengthAdjustment = 5
 progress = 75
 stepMultiplier = 5
+
+[[projectile]]
+isServerOnly = true
+id = "projanim.ascension_bolt_right"
+startHeight = 167
+endHeight = 146
+delay = 30
+angle = 5
+lengthAdjustment = 2
+progress = 126
+stepMultiplier = 5
+
+[[projectile]]
+isServerOnly = true
+id = "projanim.ascension_bolt_left"
+startHeight = 167
+endHeight = 146
+delay = 32
+angle = 5
+lengthAdjustment = -2
+progress = 126
+stepMultiplier = 5

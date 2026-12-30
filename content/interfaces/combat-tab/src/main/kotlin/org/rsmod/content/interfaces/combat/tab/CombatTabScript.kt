@@ -27,7 +27,10 @@ import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
+import org.rsmod.api.player.events.PlayerHitEvents
+import org.rsmod.api.player.lefthand
 import org.rsmod.api.player.righthand
+import org.rsmod.game.inv.isType
 import org.rsmod.api.player.ui.IfOverlayButton
 import org.rsmod.api.player.ui.PlayerInterfaceUpdates
 import org.rsmod.api.player.ui.ifClose
@@ -106,8 +109,22 @@ constructor(
         onIfOverlayButton("component.combat_interface:3") { player.selectStance(CombatStance.Stance4) }
         onPlayerQueueWithArgs("queue.attackstyle_change") { player.setStance(it.args) }
 
-        onIfOverlayButton("component.combat_interface:special_attack") { player.toggleSpecialAttack() }
-        onIfOverlayButton("component.orbs:specbutton") { player.toggleSpecialAttack() }
+        onIfOverlayButton("component.combat_interface:special_attack") {
+            player.useSpecialButton()
+        }
+        onIfOverlayButton("component.combat_interface:special_attack_mainhand") {
+            player.toggleSpecialAttack()
+        }
+        onIfOverlayButton("component.combat_interface:special_attack_offhand") {
+            player.useShieldSpecial()
+        }
+        onIfOverlayButton("component.orbs:specbutton") {
+            if (it.op == IfButtonOp.Op2 && player.hasShieldSpecial()) {
+                player.useShieldSpecial()
+            } else {
+                player.useSpecialButton()
+            }
+        }
         onPlayerQueue("queue.sa_instant_spec") { activateInstantSpecial() }
 
         onIfOverlayButton("component.combat_interface:autocast_defensive") {
@@ -473,6 +490,23 @@ constructor(
         val varbitID = stanceSaveVarBits.getOrNull(weaponCategory.id) ?: return
         val varbit = ServerCacheManager.getVarbit(varbitID) ?: return
         VarPlayerIntMapSetter.set(this, varbit, combatStance.varValue)
+    }
+
+    private fun Player.useSpecialButton() {
+        val weapon = righthand
+        if (hasShieldSpecial() && (weapon == null || specialReg[weapon] == null)) {
+            useShieldSpecial()
+        } else {
+            toggleSpecialAttack()
+        }
+    }
+
+    private fun Player.hasShieldSpecial(): Boolean = lefthand?.isType("obj.rondache") == true
+
+    private fun Player.useShieldSpecial() {
+        if (hasShieldSpecial()) {
+            eventBus.publish(PlayerHitEvents.ShieldSpecial(this))
+        }
     }
 
     private fun Player.toggleSpecialAttack() {

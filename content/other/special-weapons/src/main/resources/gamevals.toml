@@ -5,6 +5,7 @@ ascension_crossbow_side = 64316
 
 [gamevals.timer]
 zoryas_tome_flow = 64300
+rondache = 64991
 
 [gamevals.projanim]
 zorya_tome = 64300
