@@ -39,7 +39,7 @@ internal fun Player.writeZoneProt(coords: CoordGrid, prot: ZoneProt) {
     if (deltaX !in 0 until BuildAreaSize || deltaZ !in 0 until BuildAreaSize) {
         return
     }
-    client.write(UpdateZonePartialFollows(deltaX, deltaZ, zone.level))
+    client.write(UpdateZonePartialFollowsV2(deltaX, deltaZ, zone.level))
     client.write(prot)
 }
 

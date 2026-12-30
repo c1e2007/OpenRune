@@ -1,6 +1,8 @@
 package org.rsmod.content.drops
 
 import kotlin.math.floor
+import org.rsmod.api.droptable.ClueScrollDrops
+import org.rsmod.api.droptable.ClueTier
 import org.rsmod.game.entity.Player
 
 /** Easy Combat Achievements reward tier unlocked (improves clue drop rate). Stub defaults to true. */
@@ -42,3 +44,9 @@ public fun Player.eliteClueDropDenominator(baseDenominator: Int): Int =
 
 public fun Player.masterClueDropDenominator(baseDenominator: Int): Int =
     if (hasUnlockedMasterCombat()) combatAchievementClueDenominator(baseDenominator) else baseDenominator
+
+/** The obj a clue [scrollObj] found outside a drop table hands out, or null when there's none. */
+public fun Player.clueScrollTransformObj(scrollObj: String): String? {
+    val tier = ClueTier.entries.firstOrNull { it.name.lowercase() in scrollObj } ?: return null
+    return ClueScrollDrops.resolve(this, tier)
+}
