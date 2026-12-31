@@ -4,7 +4,6 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.player.disableOverheadPrayers
-import org.rsmod.api.player.output.spotanimMapPrivate
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.movement.RouteRequestCoord
 import org.rsmod.routefinder.flag.CollisionFlag
@@ -76,7 +75,7 @@ constructor(
         deps.worldQueues.add(EXPLOSION_DELAY) {
             if (run.stage == RunStage.ENDED) return@add
             val player = runs.playerOf(run) ?: return@add
-            player.spotanimMapPrivate(run.tile(centre.x, centre.z), gfx)
+            player.spotanimAt(run.tile(centre.x, centre.z), gfx)
             val at = run.playerTile(player)
             val inside =
                 at.x in origin.x - reach until origin.x + size + reach &&
@@ -274,7 +273,7 @@ constructor(
             deps.worldQueues.add(ARTILLERY_LANDS) {
                 if (run.stage != RunStage.WAVE || !alive(npc)) return@add
                 val currentPlayer = runs.playerOf(run) ?: return@add
-                currentPlayer.spotanimMapPrivate(
+                currentPlayer.spotanimAt(
                     run.tile(at.x, at.z),
                     "spotanim.npc_colossi_javelin_01_artillery_slow",
                 )

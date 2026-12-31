@@ -1,5 +1,7 @@
 package org.rsmod.content.minigames.colosseum
 
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.rsmod.api.bosses.runtime.BossDeps
@@ -17,8 +19,18 @@ import org.rsmod.game.loc.LocAngle
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.loc.LocShape
 import org.rsmod.game.movement.RouteRequestCoord
+import org.rsmod.map.CoordGrid
 
 private var Player.protectFromMelee: Int by intVarBit("varbit.prayer_protectfrommelee")
+
+internal fun Player.spotanimAt(
+    coords: CoordGrid,
+    spotanim: String,
+    delay: Int = 0,
+    height: Int = 0,
+) {
+    spotanimMapPrivate(spotanim.asRSCM(RSCMType.SPOTANIM), coords, height, delay)
+}
 
 internal class CrystalPatrol(
     val npc: Npc,
@@ -258,7 +270,7 @@ constructor(
     private fun placeSand(run: ColosseumRun, tiles: List<ArenaTile>) {
         val player = runs.playerOf(run) ?: return
         for (tile in tiles) {
-            player.spotanimMapPrivate(
+            player.spotanimAt(
                 run.tile(tile.x, tile.z),
                 "spotanim.vfx_colosseum_sunfire_lightning_01_beam_01",
             )
@@ -354,7 +366,7 @@ constructor(
         }
         crystal.npc.anim("seq.npc_colosseum_crystal_charge_01")
         for ((index, tile) in path.withIndex()) {
-            player.spotanimMapPrivate(run.tile(tile.x, tile.z), crystal.charge, index * 2, 128)
+            player.spotanimAt(run.tile(tile.x, tile.z), crystal.charge, index * 2, 128)
         }
         val charge = if (fight.phase == ENRAGED) LASER_CHARGE_ENRAGED else LASER_CHARGE
         crystal.busyUntil = run.waveTicks + charge + 2
@@ -363,7 +375,7 @@ constructor(
             val currentPlayer = runs.playerOf(run) ?: return@add
             crystal.npc.anim("seq.npc_colosseum_crystal_attack_01")
             for ((index, tile) in path.withIndex()) {
-                currentPlayer.spotanimMapPrivate(
+                currentPlayer.spotanimAt(
                     run.tile(tile.x, tile.z),
                     crystal.attack,
                     index * 2,
@@ -371,7 +383,7 @@ constructor(
                 )
             }
             path.lastOrNull()?.let {
-                currentPlayer.spotanimMapPrivate(
+                currentPlayer.spotanimAt(
                     run.tile(it.x, it.z),
                     "spotanim.vfx_colosseum_crystal_attack_01_impact_01",
                     path.size * 2,
@@ -394,7 +406,7 @@ constructor(
     private fun smoke(run: ColosseumRun, tiles: List<RingTile>) {
         val player = runs.playerOf(run) ?: return
         for (tile in tiles) {
-            player.spotanimMapPrivate(
+            player.spotanimAt(
                 run.tile(tile.x, tile.z),
                 SMOKE.random(run.random),
                 tile.ring * 2,
